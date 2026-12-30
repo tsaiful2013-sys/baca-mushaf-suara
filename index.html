@@ -2225,7 +2225,13 @@
 
       function candidateNames(p) {
         const p3 = String(p).padStart(3, '0');
-        return [`page-${p3}.webp`,`page_${p3}.webp`,`page${p3}.webp`,`${p3}.webp`,`page-${p3}.png`,`page_${p3}.png`,`page${p3}.png`,`${p3}.png`,`page-${p3}.jpg`,`page_${p3}.jpg`,`page${p3}.jpg`,`${p3}.jpg`];
+        const pStr = String(p);
+        return [
+          `${p3}.svg`, `page-${p3}.svg`, `page_${p3}.svg`, `page${p3}.svg`, `${pStr}.svg`,
+          `page-${p3}.webp`,`page_${p3}.webp`,`page${p3}.webp`,`${p3}.webp`,
+          `page-${p3}.png`,`page_${p3}.png`,`page${p3}.png`,`${p3}.png`,
+          `page-${p3}.jpg`,`page_${p3}.jpg`,`page${p3}.jpg`,`${p3}.jpg`
+        ];
       }
       async function findLocalFile(p) {
         for (const n of candidateNames(p)) if (pickedFiles.has(n)) return pickedFiles.get(n);
@@ -2237,7 +2243,11 @@
 
       function setObjUrl(p, blob) {
         const old = objectUrls.get(p); if (old) URL.revokeObjectURL(old);
-        const url = URL.createObjectURL(blob); objectUrls.set(p, url); return url;
+        let safeBlob = blob;
+        if (blob && blob.name && blob.name.toLowerCase().endsWith('.svg') && blob.type !== 'image/svg+xml') {
+          safeBlob = new Blob([blob], { type: 'image/svg+xml' });
+        }
+        const url = URL.createObjectURL(safeBlob); objectUrls.set(p, url); return url;
       }
       function pruneWindow(center) {
         const minP = Math.max(1, center - CACHE_WINDOW), maxP = Math.min(TOTAL_PAGES, center + CACHE_WINDOW);
@@ -2642,15 +2652,48 @@
 
         document.getElementById('btnClearMadinahLocal').onclick = () => cleanupAll(true);
         document.getElementById('btnPickMadinahFiles').onclick = () => {
-          const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+          const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,.svg,image/svg+xml'; inp.multiple = true;
           inp.onchange = async () => { pickedFiles.clear(); for (const f of inp.files || []) pickedFiles.set(f.name.toLowerCase(), f); updateFolderLabel(`File HP (${pickedFiles.size})`); await openPage(currentPage); };
           inp.click();
         };
+        function pickFolderViaInput() {
+          const inp = document.createElement('input');
+          inp.type = 'file';
+          inp.accept = 'image/*,.svg,image/svg+xml';
+          inp.multiple = true;
+          inp.webkitdirectory = true;
+          inp.directory = true;
+          inp.onchange = async () => {
+            pickedFiles.clear();
+            let folderName = 'Folder HP';
+            for (const f of inp.files || []) {
+              const rel = (f.webkitRelativePath || f.name || '').replace(/\\/g, '/');
+              const parts = rel.split('/');
+              if (parts.length > 1 && folderName === 'Folder HP') folderName = parts[0];
+              const baseName = parts[parts.length - 1].toLowerCase();
+              pickedFiles.set(baseName, f);
+            }
+            dirHandle = null;
+            updateFolderLabel(`${folderName} (${pickedFiles.size})`);
+            await openPage(currentPage);
+          };
+          inp.click();
+        }
         document.getElementById('btnPickMadinahDir').onclick = async () => {
           if ('showDirectoryPicker' in window) {
-            try { const h = await window.showDirectoryPicker({ mode: 'read' }); dirHandle = h; await saveHandle(h); updateFolderLabel(`Folder: ${h.name || 'HP'}`); await openPage(currentPage); return; } catch {}
+            try {
+              const h = await window.showDirectoryPicker({ mode: 'read' });
+              dirHandle = h;
+              pickedFiles.clear();
+              await saveHandle(h);
+              updateFolderLabel(`Folder: ${h.name || 'HP'}`);
+              await openPage(currentPage);
+              return;
+            } catch (e) {
+              if (e && e.name === 'AbortError') return;
+            }
           }
-          document.getElementById('btnPickMadinahFiles')?.click();
+          pickFolderViaInput();
         };
 
         let isSlidingMadinah = false;
