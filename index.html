@@ -534,7 +534,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v1.6</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v1.7</div>
       </div>
 
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
@@ -2076,7 +2076,7 @@
 
     const BMS_MADINAH = (() => {
       const TOTAL_PAGES = 604;
-      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v2';
+      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v3';
       const IDB_NAME = 'bms_madinah_db_v1';
       const IDB_STORE = 'handles';
       const KEY_LAST_MADINAH_PAGE = 'bms_madinah_last_page_v1';
@@ -2282,16 +2282,27 @@
         }
       }
 
-      async function openPage(page) {
+      function updateFolderLabel(text) {
+        const el = document.getElementById('madinahFolderLabel');
+        if (el && text) el.textContent = text;
+      }
+      async function openPage(page, swipeDir = 0) {
         const p = Math.min(TOTAL_PAGES, Math.max(1, Number(page) || 1));
         currentPage = p;
         saveLastPage(p);
         const img = document.getElementById('madinahPageImg');
         const mirrors = buildMadinahMirrors(p);
+
         if (img) {
           img.style.display = 'block';
+          img.style.opacity = '0.94';
+          img.style.transform = swipeDir ? `translate3d(${swipeDir * 20}px, 0, 0)` : 'none';
           img.dataset.mirrorIdx = '0';
-          img.onload = () => clearMadinahNotice();
+          img.onload = () => {
+            clearMadinahNotice();
+            img.style.opacity = '1';
+            img.style.transform = 'translate3d(0, 0, 0)';
+          };
           img.onerror = () => {
             const idx = Number(img.dataset.mirrorIdx || '0') + 1;
             if (idx < mirrors.length) {
@@ -2300,22 +2311,48 @@
             } else {
               img.style.display = 'none';
               setMadinahNotice(
-                `Halaman ${p} belum dapat dimuat dari jaringan. Anda bisa memilih folder atau file gambar Mushaf Madinah dari HP di Pengaturan.`,
+                `Halaman ${p} belum dapat dimuat dari jaringan. Pilih folder/file gambar Mushaf Madinah di Pengaturan.`,
                 p
               );
             }
           };
         }
-        try {
-          const res = await ensurePageAvailable(p, false);
-          if (img && res && res.src) img.src = res.src;
-          pruneWindow(p);
-          prefetchNeighbors(p);
-        } catch {
-          if (img) img.src = mirrors[0];
-        }
-      }
 
+        const localFile = await findLocalFile(p);
+        if (localFile && img) {
+          img.src = setObjUrl(p, localFile);
+          updateFolderLabel(dirHandle ? `Folder: ${dirHandle.name || 'HP'}` : `File HP (${pickedFiles.size})`);
+          pruneWindow(p);
+          setTimeout(() => prefetchNeighbors(p), 120);
+          return;
+        }
+
+        const repoPath = repoPathFor(p);
+        if ('caches' in window) {
+          try {
+            const cache = await caches.open(MADINAH_CACHE_NAME);
+            const cached = await cache.match(repoPath);
+            if (cached) {
+              const blob = await cached.blob();
+              if (blob && blob.size > 1000 && img) {
+                img.src = setObjUrl(p, blob);
+                updateFolderLabel(`Cache ±2 (Hal ${p})`);
+                pruneWindow(p);
+                setTimeout(() => prefetchNeighbors(p), 120);
+                return;
+              }
+            }
+          } catch {}
+        }
+
+        if (img) img.src = mirrors[0];
+        updateFolderLabel('Online / Auto-Cache ±2');
+        ensurePageAvailable(p, false).then((res) => {
+          if (res && res.label) updateFolderLabel(res.label);
+        }).catch(() => {});
+        pruneWindow(p);
+        setTimeout(() => prefetchNeighbors(p), 160);
+      }
       function cleanupAll(clearCache = false) {
         for (const [, url] of objectUrls.entries()) URL.revokeObjectURL(url);
         objectUrls.clear();
@@ -2415,6 +2452,7 @@
           inp.onchange = async () => {
             pickedFiles.clear();
             for (const f of inp.files || []) pickedFiles.set(f.name.toLowerCase(), f);
+            updateFolderLabel(`File HP (${pickedFiles.size})`);
             await openPage(currentPage);
           };
           inp.click();
@@ -2427,6 +2465,7 @@
               const h = await window.showDirectoryPicker({ mode: 'read' });
               dirHandle = h;
               await saveHandle(h);
+              updateFolderLabel(`Folder: ${h.name || 'HP'}`);
               await openPage(currentPage);
               return;
             } catch {}
@@ -2457,9 +2496,9 @@
             const dx = t.clientX - sx, dy = t.clientY - sy;
             const img = document.getElementById('madinahPageImg');
             if (img) { img.style.transition = ''; img.style.transform = ''; }
-            if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-              if (dx > 0 && currentPage < TOTAL_PAGES) openPage(currentPage + 1);
-              if (dx < 0 && currentPage > 1) openPage(currentPage - 1);
+            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+              if (dx > 0 && currentPage < TOTAL_PAGES) openPage(currentPage + 1, -1);
+              if (dx < 0 && currentPage > 1) openPage(currentPage - 1, 1);
             }
           }, { passive: true });
         }
