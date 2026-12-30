@@ -1839,7 +1839,7 @@
        ========================================================== */
     const BMS_MADINAH = (() => {
       const TOTAL_PAGES = 604;
-      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v15';
+      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v16';
       const IDB_NAME = 'bms_madinah_db_v1';
       const IDB_STORE = 'handles';
       const KEY_LAST_MADINAH_PAGE = 'bms_madinah_last_page_v1';
@@ -2282,22 +2282,23 @@
         }
       }
 
+      function exitToFrontpage() {
+        stopMadinahQari();
+        document.body.classList.remove('in-madinah-fs');
+        if (!sleepTimerId) releaseWakeLock();
+        document.getElementById('madinahView')?.classList.add('hidden');
+        document.getElementById('tabModeSurah')?.classList.add('active');
+        document.getElementById('tabModeMadinah')?.classList.remove('active');
+        viewMode = 'surah';
+        showFrontpage(false);
+        if (typeof syncHeaderPadding === 'function') setTimeout(syncHeaderPadding, 20);
+      }
+
       async function init() {
         dirHandle = await loadHandle();
         document.getElementById('tabModeSurah').onclick = () => setMode('surah');
         document.getElementById('tabModeMadinah').onclick = () => setMode('madinah');
         document.getElementById('tabModeJump').onclick = () => openJumpModal('jump');
-        function exitToFrontpage() {
-          stopMadinahQari();
-          document.body.classList.remove('in-madinah-fs');
-          if (!sleepTimerId) releaseWakeLock();
-          document.getElementById('madinahView')?.classList.add('hidden');
-          document.getElementById('tabModeSurah')?.classList.add('active');
-          document.getElementById('tabModeMadinah')?.classList.remove('active');
-          viewMode = 'surah';
-          showFrontpage(false);
-          if (typeof syncHeaderPadding === 'function') setTimeout(syncHeaderPadding, 20);
-        }
         document.getElementById('btnMadinahExit').onclick = () => { exitToFrontpage(); };
         const qariBtn = document.getElementById('btnMadinahQari');
         if (qariBtn) qariBtn.onclick = toggleMadinahQari;
