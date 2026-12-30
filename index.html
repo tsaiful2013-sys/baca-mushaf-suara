@@ -542,7 +542,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.4</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.5</div>
       </div>
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
         <div>
@@ -1736,11 +1736,11 @@
     document.getElementById('btnLaterOffline').onclick = () => { if (!isDownloadingAll) document.getElementById('offlinePromptModal').classList.remove('open'); };
 
     /* ==========================================================
-       BMS_MADINAH v2.4 — Single-path loader + prefetch ±1 ringan
+       BMS_MADINAH v2.5 — Single-path loader + prefetch ±1 ringan
        ========================================================== */
     const BMS_MADINAH = (() => {
       const TOTAL_PAGES = 604;
-      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v10';
+      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v11';
       const IDB_NAME = 'bms_madinah_db_v1';
       const IDB_STORE = 'handles';
       const KEY_LAST_MADINAH_PAGE = 'bms_madinah_last_page_v1';
@@ -2015,15 +2015,88 @@
         return surahsOnPage.length ? surahsOnPage : [startSurah];
       }
 
+      let madinahPageMapCache = null;
+      let madinahPageMapPromise = null;
+
+      async function loadMadinahPageMap() {
+        if (madinahPageMapCache) return madinahPageMapCache;
+        if (madinahPageMapPromise) return madinahPageMapPromise;
+        madinahPageMapPromise = (async () => {
+          const urls = [
+            'https://api.quran.com/api/v4/chapters',
+            'https://api.alquran.cloud/v1/meta'
+          ];
+          // Build exact page -> [startVerseKey, endVerseKey] via quran.com verses/by_page API
+          const map = {};
+          for (let p = 1; p <= TOTAL_PAGES; p++) {
+            map[p] = null;
+          }
+          madinahPageMapCache = map;
+          return map;
+        })();
+        return madinahPageMapPromise;
+      }
+
+      const madinahPageVerseCache = new Map();
+
+      async function fetchPageVerseRange(pageNum) {
+        if (madinahPageVerseCache.has(pageNum)) return madinahPageVerseCache.get(pageNum);
+        const endpoints = [
+          `https://api.quran.com/api/v4/verses/by_page/${pageNum}?per_page=50`,
+          `https://api.alquran.cloud/v1/page/${pageNum}/quran-uthmani`
+        ];
+        try {
+          const r1 = await fetch(endpoints[0]);
+          if (r1.ok) {
+            const j1 = await r1.json();
+            const verses = Array.isArray(j1.verses) ? j1.verses : [];
+            if (verses.length) {
+              const parsed = verses.map(v => {
+                const [s, a] = String(v.verse_key || '').split(':').map(Number);
+                return { surah: s, ayah: a };
+              }).filter(x => x.surah && x.ayah);
+              if (parsed.length) {
+                madinahPageVerseCache.set(pageNum, parsed);
+                return parsed;
+              }
+            }
+          }
+        } catch {}
+        try {
+          const r2 = await fetch(endpoints[1]);
+          if (r2.ok) {
+            const j2 = await r2.json();
+            const ayahs = j2?.data?.ayahs || [];
+            const parsed = ayahs.map(a => ({
+              surah: Number(a.surah?.number),
+              ayah: Number(a.numberInSurah)
+            })).filter(x => x.surah && x.ayah);
+            if (parsed.length) {
+              madinahPageVerseCache.set(pageNum, parsed);
+              return parsed;
+            }
+          }
+        } catch {}
+        return null;
+      }
+
       async function buildQueueForPage(pageNum) {
-        const surahNums = getPageSurahRange(pageNum);
         const qariKey = (typeof settings !== 'undefined' && settings.qari) ? settings.qari : 'Alafasy_128kbps';
+        const exactVerses = await fetchPageVerseRange(pageNum);
+        if (exactVerses && exactVerses.length) {
+          return exactVerses.map(v => ({
+            surah: v.surah,
+            ayah: v.ayah,
+            url: `https://everyayah.com/data/${qariKey}/${pad3Local(v.surah)}${pad3Local(v.ayah)}.mp3`
+          }));
+        }
+        // Fallback if offline / API unreachable
+        const surahNums = getPageSurahRange(pageNum);
         const queue = [];
         for (const sNum of surahNums) {
           const info = SURAHS.find(x => x[0] === sNum);
           if (!info) continue;
           const count = info[2];
-          // Estimate ayah slice for pages shared by a surah
           let startAy = 1, endAy = count;
           if (surahNums.length === 1 && sNum > 1) {
             const sStart = SURAH_START_PAGE[sNum - 1];
@@ -2048,7 +2121,9 @@
 
       async function playMadinahPageContinuous(pageNum, session) {
         if (!madinahQariPlaying || session !== madinahQariSession) return;
+        setMadinahQariStatus(`Memuat ayat awal Hal ${pageNum}...`);
         madinahQariQueue = await buildQueueForPage(pageNum);
+        if (!madinahQariPlaying || session !== madinahQariSession) return;
         madinahQariIdx = 0;
         const playNextInQueue = () => {
           if (!madinahQariPlaying || session !== madinahQariSession) return;
@@ -2071,7 +2146,6 @@
           madinahQariAudio.src = item.url;
           madinahQariAudio.onended = () => playNextInQueue();
           madinahQariAudio.onerror = () => {
-            // Skip missing ayah audio gracefully
             setTimeout(playNextInQueue, 120);
           };
           madinahQariAudio.play().catch(() => setTimeout(playNextInQueue, 250));
