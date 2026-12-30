@@ -99,10 +99,23 @@
     header {
       position: fixed; top: 0; left: 0; right: 0;
       width: 100%; max-width: 100vw; z-index: 40;
-      background: var(--bg); border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      opacity: 1;
+      backdrop-filter: none;
+      border-bottom: 1px solid var(--border);
       transform: translate3d(0, 0, 0);
       -webkit-transform: translate3d(0, 0, 0);
       will-change: transform;
+    }
+    .header-last-madinah {
+      font-size: 11px;
+      color: var(--muted);
+      padding: 0 10px 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border-top: 1px dashed var(--border);
+      padding-top: 4px;
     }
     .topbar {
       display: flex; align-items: center; justify-content: space-between;
@@ -541,14 +554,15 @@
       <button type="button" id="tabModeJump">Cari / Lompat</button>
     </div>
     <div class="surah-strip hidden" id="surahStrip"></div>
-  </header>
+        <div class="header-last-madinah" id="headerLastMadinah">Terakhir baca Mushaf: -</div>
+    </header>
 
   <section class="frontpage" id="frontpageView">
     <div class="frontpage-sticky-top" id="frontpageStickyTop">
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.6</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.7</div>
       </div>
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
         <div>
@@ -1559,14 +1573,20 @@
     }
 
     function updateMadinahFsBadges(pageNum) {
-      const s = getSurahByPage(pageNum || 1);
+      const p = Number(pageNum || getLastPage() || 1);
+      const s = getSurahByPage(p);
       const titleEl = document.getElementById('madinahFsTitle');
-      if (titleEl && s) titleEl.textContent = `Hal ${pageNum} · ${s[1]}`;
+      if (titleEl && s) titleEl.textContent = `Hal ${p} · ${s[1]}`;
       const badgeEl = document.getElementById('madinahLastReadBadge');
       const last = getLastRead();
       if (badgeEl) {
         if (last) badgeEl.textContent = `Tersimpan: ${last.name} · Ayat ${last.ayah}${last.madinahPage ? ` (Hal ${last.madinahPage})` : ''}`;
         else badgeEl.textContent = 'Belum ada tanda bacaan';
+      }
+      const hdrEl = document.getElementById('headerLastMadinah');
+      if (hdrEl && s) {
+        const lastInfo = last && last.madinahPage ? ` · Tanda: ${last.name} Ay.${last.ayah}` : '';
+        hdrEl.textContent = `Terakhir baca Mushaf: Hal ${p} · ${s[1]}${lastInfo}`;
       }
     }
 
@@ -1742,11 +1762,11 @@
     document.getElementById('btnLaterOffline').onclick = () => { if (!isDownloadingAll) document.getElementById('offlinePromptModal').classList.remove('open'); };
 
     /* ==========================================================
-       BMS_MADINAH v2.6 — Single-path loader + prefetch ±1 ringan
+       BMS_MADINAH v2.7 — Single-path loader + prefetch ±1 ringan
        ========================================================== */
     const BMS_MADINAH = (() => {
       const TOTAL_PAGES = 604;
-      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v12';
+      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v13';
       const IDB_NAME = 'bms_madinah_db_v1';
       const IDB_STORE = 'handles';
       const KEY_LAST_MADINAH_PAGE = 'bms_madinah_last_page_v1';
@@ -2198,7 +2218,11 @@
         document.getElementById('btnMarkMadinah').onclick = () => {
           const s = getSurahByPage(currentPage);
           openJumpModal('mark');
-          if (s) showJumpAyahStep(s[0]);
+          if (s) {
+            showJumpAyahStep(s[0]);
+            const box = document.getElementById('jumpSelectedSurahName');
+            if (box) box.textContent = `${s[0]}. ${s[1]} (Hal ${currentPage})`;
+          }
         };
 
         document.getElementById('btnClearMadinahLocal').onclick = () => cleanupAll(true);
