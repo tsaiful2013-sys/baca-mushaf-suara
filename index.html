@@ -553,6 +553,82 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    /* v2.9 Dual compact last-read bar on frontpage */
+    .resume-dual-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .resume-mini-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--ink);
+      cursor: pointer;
+      min-width: 0;
+      text-align: left;
+    }
+    .resume-mini-btn .mini-txt {
+      min-width: 0;
+      overflow: hidden;
+    }
+    .resume-mini-btn .mini-lbl {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .resume-mini-btn .mini-val {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .resume-mini-btn .mini-tag {
+      flex: 0 0 auto;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: var(--gold);
+      color: #14120d;
+    }
+    /* Landscape zoom/scroll override for Mushaf Madinah */
+    body.in-madinah-fs.is-landscape .madinah-stage {
+      display: block !important;
+      height: auto !important;
+      min-height: 100vh !important;
+    }
+    body.in-madinah-fs.is-landscape .madinah-canvas-wrap {
+      display: block !important;
+      width: 100vw !important;
+      max-width: 100vw !important;
+      height: auto !important;
+      max-height: none !important;
+      overflow: visible !important;
+      padding: 0 0 64px 0 !important;
+    }
+    body.in-madinah-fs.is-landscape .madinah-canvas-wrap img {
+      display: block !important;
+      width: 100vw !important;
+      max-width: none !important;
+      min-width: 100vw !important;
+      height: auto !important;
+      max-height: none !important;
+      object-fit: contain !important;
+      transform: none !important;
+    }
   </style>
 </head>
 <body data-theme="dark">
@@ -581,14 +657,23 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.8</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.9</div>
       </div>
-      <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
-        <div>
-          <div class="resume-label">Posisi Bacaan Terakhir</div>
-          <div class="resume-main" id="resumeCardText">Belum ada bacaan tersimpan</div>
-        </div>
-        <button class="gold" type="button">Buka</button>
+      <div class="resume-dual-row" id="resumeDualRow">
+        <button type="button" class="resume-mini-btn" id="resumeSurahBtn" title="Lanjutkan Mode Surah">
+          <span class="mini-txt">
+            <div class="mini-lbl">Surah</div>
+            <div class="mini-val" id="resumeSurahText">Belum ada</div>
+          </span>
+          <span class="mini-tag">Buka</span>
+        </button>
+        <button type="button" class="resume-mini-btn" id="resumeMadinahBtn" title="Lanjutkan Mode Mushaf">
+          <span class="mini-txt">
+            <div class="mini-lbl">Mushaf</div>
+            <div class="mini-val" id="resumeMadinahText">Hal 1</div>
+          </span>
+          <span class="mini-tag">Buka</span>
+        </button>
       </div>
     </div>
     <input type="search" class="search-box" id="searchSurah" placeholder="Cari nomor atau nama surah (misal: 36 atau Yasin)..." />
@@ -1038,8 +1123,17 @@
     }
     function renderResumeCard() {
       const last = getLastRead();
-      const el = document.getElementById('resumeCardText');
-      el.textContent = last ? `${last.surah}. ${last.name} · Ayat ${last.ayah}` : 'Belum ada bacaan tersimpan';
+      const surahEl = document.getElementById('resumeSurahText');
+      if (surahEl) {
+        surahEl.textContent = last ? `${last.surah}. ${last.name} · Ay.${last.ayah}` : 'Belum ada';
+      }
+      const madinahEl = document.getElementById('resumeMadinahText');
+      let mp = 1;
+      try { mp = Number(localStorage.getItem('bms_last_madinah_page_v1') || '1') || 1; } catch {}
+      const sInfo = (typeof getSurahByPage === 'function') ? getSurahByPage(mp) : null;
+      if (madinahEl) {
+        madinahEl.textContent = sInfo ? `Hal ${mp} · ${sInfo[1]}` : `Hal ${mp}`;
+      }
     }
 
     function renderSurahGrid(filter = '') {
@@ -1541,6 +1635,14 @@
       if (closingModalFromPopstate) { closingModalFromPopstate = false; return; }
       if (settingsModal.classList.contains('open')) { settingsModal.classList.remove('open'); return; }
       const jm = document.getElementById('jumpModal'); if (jm && jm.classList.contains('open')) { jm.classList.remove('open'); return; }
+      if (document.body.classList.contains('in-madinah-fs')) {
+        if (typeof stopMadinahQari === 'function') stopMadinahQari();
+        releaseMadinahWakeLock();
+        document.body.classList.remove('in-madinah-fs'); releaseMadinahWakeLock();
+        if (typeof setMode === 'function') setMode('surah');
+        showFrontpage(false);
+        return;
+      }
       if (currentView === 'reader') { showFrontpage(false); return; }
     });
 
@@ -1781,11 +1883,11 @@
     document.getElementById('btnLaterOffline').onclick = () => { if (!isDownloadingAll) document.getElementById('offlinePromptModal').classList.remove('open'); };
 
     /* ==========================================================
-       BMS_MADINAH v2.8 — Single-path loader + prefetch ±1 ringan
+       BMS_MADINAH v2.9 — Single-path loader + prefetch ±1 ringan
        ========================================================== */
     const BMS_MADINAH = (() => {
       const TOTAL_PAGES = 604;
-      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v14';
+      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v15';
       const IDB_NAME = 'bms_madinah_db_v1';
       const IDB_STORE = 'handles';
       const KEY_LAST_MADINAH_PAGE = 'bms_madinah_last_page_v1';
@@ -2014,6 +2116,9 @@
           else { ws?.classList.add('hidden'); fp?.classList.remove('hidden'); dock?.classList.add('hidden'); stripEl?.classList.add('hidden'); jumpBtn?.classList.add('hidden'); }
         } else if (mode === 'madinah') {
           document.body.classList.add('in-madinah-fs');
+          syncMadinahOrientationClass();
+          requestMadinahWakeLock();
+          try { if (!history.state || history.state.view !== 'madinah') history.pushState({ view: 'madinah' }, ''); } catch {}
           fp?.classList.add('hidden'); rv?.classList.add('hidden'); dock?.classList.add('hidden'); stripEl?.classList.add('hidden'); jumpBtn?.classList.add('hidden'); backBtn?.classList.remove('hidden');
           ws?.classList.remove('hidden', 'side-by-side'); mv?.classList.remove('hidden'); document.body.classList.add('in-reader');
           openPage(getLastPage());
@@ -2321,6 +2426,53 @@
     renderResumeCard();
     try { history.replaceState({ view: 'frontpage', guard: true }, ''); history.pushState({ view: 'frontpage' }, ''); } catch {}
     maybeShowOfflinePrompt();
-  </script>
+  
+    let madinahWakeLock = null;
+    async function requestMadinahWakeLock() {
+      try {
+        if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+          if (madinahWakeLock) return;
+          madinahWakeLock = await navigator.wakeLock.request('screen');
+          madinahWakeLock.addEventListener('release', () => { madinahWakeLock = null; });
+        }
+      } catch {}
+    }
+    async function releaseMadinahWakeLock() {
+      try {
+        if (madinahWakeLock) {
+          await madinahWakeLock.release();
+          madinahWakeLock = null;
+        }
+      } catch {}
+    }
+    function syncMadinahOrientationClass() {
+      const isLand = window.innerWidth > window.innerHeight || (screen.orientation && String(screen.orientation.type).includes('landscape'));
+      document.body.classList.toggle('is-landscape', Boolean(isLand));
+    }
+    window.addEventListener('resize', syncMadinahOrientationClass, { passive: true });
+    window.addEventListener('orientationchange', () => setTimeout(syncMadinahOrientationClass, 120), { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && document.body.classList.contains('in-madinah-fs')) {
+        requestMadinahWakeLock();
+      }
+    });
+    syncMadinahOrientationClass();
+
+    document.getElementById('resumeSurahBtn')?.addEventListener('click', () => {
+      const last = getLastRead();
+      if (typeof setMode === 'function') setMode('surah');
+      if (last && last.surah) openSurah(last.surah, last.ayah || 1, true);
+      else openSurah(1, 1, true);
+    });
+    document.getElementById('resumeMadinahBtn')?.addEventListener('click', () => {
+      let mp = 1;
+      try { mp = Number(localStorage.getItem('bms_last_madinah_page_v1') || '1') || 1; } catch {}
+      if (typeof setMode === 'function') setMode('madinah');
+      if (window.BMS_MADINAH && typeof window.BMS_MADINAH.openPage === 'function') {
+        window.BMS_MADINAH.openPage(mp, 0);
+      }
+    });
+
+</script>
 </body>
 </html>
