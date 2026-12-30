@@ -298,6 +298,98 @@
     body[data-theme="sepia"] .madinah-canvas-wrap img {
       filter: sepia(0.22) contrast(1.02) brightness(0.97);
     }
+
+    /* Aesthetic Jump Modal (Frontpage-style) */
+    .jump-panel {
+      max-height: 86vh;
+      display: flex !important;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+    }
+    .jump-search {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+    }
+    .jump-search:focus {
+      outline: none;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 2px var(--gold-soft);
+    }
+    .jump-surah-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      overflow-y: auto;
+      max-height: 58vh;
+      padding-right: 2px;
+    }
+    .jump-surah-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s;
+    }
+    .jump-surah-item:active { transform: scale(0.99); }
+    .jump-surah-item.active {
+      border-color: var(--gold);
+      background: var(--gold-soft);
+    }
+    .jump-ayah-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--gold-soft);
+      border: 1px solid var(--gold);
+    }
+    .jump-ayah-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+      gap: 6px;
+      overflow-y: auto;
+      max-height: 52vh;
+      padding: 2px;
+    }
+    .jump-ayah-btn {
+      padding: 10px 4px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .jump-ayah-btn:hover, .jump-ayah-btn:active {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #14120d;
+    }
+    .jump-ayah-btn.open-start {
+      grid-column: 1 / -1;
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #14120d;
+      padding: 10px 12px;
+    }
   </style>
 </head>
 <body data-theme="dark">
@@ -325,7 +417,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.0</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.1</div>
       </div>
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
         <div>
@@ -416,13 +508,29 @@
   </div>
 
   <div class="modal" id="jumpModal">
-    <div class="modal-panel">
-      <div style="font-weight:700;color:var(--gold);">Lompat ke Surah & Ayat</div>
-      <select id="jumpSurah"></select>
-      <input type="number" id="jumpAyah" min="1" placeholder="Nomor ayat (opsional, misal 10)" />
-      <div style="display:flex;gap:8px;justify-content:flex-end;">
-        <button id="closeJump">Batal</button>
-        <button class="gold" id="goJump">Buka</button>
+    <div class="modal-panel jump-panel">
+      <div class="modal-panel-sticky-head" style="margin:-12px -12px 0;position:static;">
+        <div style="font-weight:700;color:var(--gold);font-size:15px;" id="jumpModalTitle">Cari & Lompat Surah</div>
+        <div class="modal-panel-sticky-actions">
+          <button type="button" id="btnJumpBackSurah" class="hidden">← Pilih Surah</button>
+          <button type="button" id="closeJump">Tutup</button>
+        </div>
+      </div>
+
+      <div id="jumpSurahStep" style="display:flex;flex-direction:column;gap:8px;min-height:0;flex:1;">
+        <input type="search" class="jump-search" id="jumpSearchSurah" placeholder="Cari nomor atau nama surah (misal: 36 atau Yasin)..." />
+        <div class="jump-surah-list" id="jumpSurahList"></div>
+      </div>
+
+      <div id="jumpAyahStep" class="hidden" style="display:flex;flex-direction:column;gap:8px;min-height:0;flex:1;">
+        <div class="jump-ayah-head">
+          <div>
+            <div style="font-weight:700;font-size:14px;" id="jumpSelectedSurahName">1. Al-Fatihah</div>
+            <div class="hint" style="font-size:11px;" id="jumpSelectedSurahMeta">Pilih nomor ayat (1–7)</div>
+          </div>
+          <span class="surah-ar-inline" id="jumpSelectedSurahAr">الفاتحة</span>
+        </div>
+        <div class="jump-ayah-grid" id="jumpAyahGrid"></div>
       </div>
     </div>
   </div>
@@ -1285,25 +1393,82 @@
       document.addEventListener('click', () => timerMenuEl.classList.add('hidden'));
     }
 
-    document.getElementById('btnJump').onclick = () => {
-      const sel = document.getElementById('jumpSurah');
-      sel.innerHTML = SURAHS.map(([num, name, count]) => `<option value="${num}">${num}. ${name} (${count} ayat)</option>`).join('');
-      sel.value = currentSurah;
-      document.getElementById('jumpModal').classList.add('open');
-    };
-    document.getElementById('closeJump').onclick = () => document.getElementById('jumpModal').classList.remove('open');
     const SURAH_START_PAGE = [1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,584,585,586,587,587,588,589,590,590,591,591,592,592,593,593,594,594,595,595,595,596,596,596,596,597,597,597,597,598,598,598,598,598,599,599];
-    document.getElementById('goJump').onclick = () => {
-      const s = Number(document.getElementById('jumpSurah').value);
-      const ay = Number(document.getElementById('jumpAyah').value) || null;
+
+    function executeJumpTo(surahNum, ayahNum = 1) {
       document.getElementById('jumpModal').classList.remove('open');
       if (document.getElementById('tabModeMadinah')?.classList.contains('active')) {
-        const targetPage = SURAH_START_PAGE[s - 1] || 1;
+        const targetPage = SURAH_START_PAGE[surahNum - 1] || 1;
         BMS_MADINAH.openPage(targetPage, 0);
       } else {
-        openSurah(s, ay, true);
+        openSurah(surahNum, ayahNum, true);
       }
-    };
+    }
+
+    function showJumpSurahStep(filter = '') {
+      const q = filter.trim().toLowerCase();
+      document.getElementById('jumpModalTitle').textContent = 'Cari & Lompat Surah';
+      document.getElementById('btnJumpBackSurah').classList.add('hidden');
+      document.getElementById('jumpSurahStep').classList.remove('hidden');
+      document.getElementById('jumpAyahStep').classList.add('hidden');
+
+      const list = SURAHS.filter(([num, name, , ar]) =>
+        !q || String(num) === q || name.toLowerCase().includes(q) || (ar && ar.includes(q))
+      );
+      const container = document.getElementById('jumpSurahList');
+      container.innerHTML = list.map(([num, name, count, ar]) => `
+        <button type="button" class="jump-surah-item ${num === currentSurah ? 'active' : ''}" data-s="${num}">
+          <span class="surah-row-left">
+            <span class="surah-num-inline">${num}.</span>
+            <span class="surah-title-inline">${name}</span>
+            <span class="surah-ayat-inline">(${count} ayat)</span>
+          </span>
+          <span class="surah-ar-inline">${ar}</span>
+        </button>
+      `).join('');
+      container.querySelectorAll('.jump-surah-item').forEach(btn => {
+        btn.onclick = () => showJumpAyahStep(Number(btn.dataset.s));
+      });
+    }
+
+    function showJumpAyahStep(surahNum) {
+      const info = SURAHS.find(x => x[0] === surahNum);
+      if (!info) return;
+      const [num, name, count, ar] = info;
+      document.getElementById('jumpModalTitle').textContent = 'Pilih Ayat';
+      document.getElementById('btnJumpBackSurah').classList.remove('hidden');
+      document.getElementById('jumpSurahStep').classList.add('hidden');
+      document.getElementById('jumpAyahStep').classList.remove('hidden');
+
+      document.getElementById('jumpSelectedSurahName').textContent = `${num}. ${name}`;
+      document.getElementById('jumpSelectedSurahMeta').textContent = `Daftar ayat 1–${count}`;
+      document.getElementById('jumpSelectedSurahAr').textContent = ar;
+
+      const grid = document.getElementById('jumpAyahGrid');
+      const btns = [`<button type="button" class="jump-ayah-btn open-start" data-a="1">Buka dari Awal Surah (Ayat 1)</button>`];
+      for (let i = 1; i <= count; i++) {
+        btns.push(`<button type="button" class="jump-ayah-btn" data-a="${i}">${i}</button>`);
+      }
+      grid.innerHTML = btns.join('');
+      grid.querySelectorAll('.jump-ayah-btn').forEach(btn => {
+        btn.onclick = () => executeJumpTo(num, Number(btn.dataset.a));
+      });
+    }
+
+    function openJumpModal() {
+      const searchEl = document.getElementById('jumpSearchSurah');
+      if (searchEl) searchEl.value = '';
+      showJumpSurahStep('');
+      document.getElementById('jumpModal').classList.add('open');
+    }
+
+    document.getElementById('btnJump').onclick = openJumpModal;
+    document.getElementById('btnJumpBackSurah').onclick = () => showJumpSurahStep(document.getElementById('jumpSearchSurah').value || '');
+    document.getElementById('jumpSearchSurah').oninput = (e) => showJumpSurahStep(e.target.value);
+    document.getElementById('closeJump').onclick = () => document.getElementById('jumpModal').classList.remove('open');
+    document.getElementById('jumpModal').addEventListener('click', (e) => {
+      if (e.target.id === 'jumpModal') document.getElementById('jumpModal').classList.remove('open');
+    });
 
     if ('serviceWorker' in navigator) {
       let swReloading = false;
@@ -1387,11 +1552,11 @@
     document.getElementById('btnLaterOffline').onclick = () => { if (!isDownloadingAll) document.getElementById('offlinePromptModal').classList.remove('open'); };
 
     /* ==========================================================
-       BMS_MADINAH v2.0 — Single-path loader + prefetch ±1 ringan
+       BMS_MADINAH v2.1 — Single-path loader + prefetch ±1 ringan
        ========================================================== */
     const BMS_MADINAH = (() => {
       const TOTAL_PAGES = 604;
-      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v6';
+      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v7';
       const IDB_NAME = 'bms_madinah_db_v1';
       const IDB_STORE = 'handles';
       const KEY_LAST_MADINAH_PAGE = 'bms_madinah_last_page_v1';
@@ -1626,12 +1791,7 @@
         dirHandle = await loadHandle();
         document.getElementById('tabModeSurah').onclick = () => setMode('surah');
         document.getElementById('tabModeMadinah').onclick = () => setMode('madinah');
-        document.getElementById('tabModeJump').onclick = () => {
-          const sel = document.getElementById('jumpSurah');
-          sel.innerHTML = SURAHS.map(([num, name, count]) => `<option value="${num}">${num}. ${name} (${count} ayat)</option>`).join('');
-          sel.value = currentSurah;
-          document.getElementById('jumpModal').classList.add('open');
-        };
+        document.getElementById('tabModeJump').onclick = () => openJumpModal();
 
         document.getElementById('btnClearMadinahLocal').onclick = () => cleanupAll(true);
         document.getElementById('btnPickMadinahFiles').onclick = () => {
