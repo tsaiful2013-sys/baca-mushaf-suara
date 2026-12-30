@@ -554,7 +554,7 @@
       text-overflow: ellipsis;
     }
 
-    /* v2.9 Dual compact last-read bar on frontpage */
+    /* v2.10 Dual compact last-read bar on frontpage */
     .resume-dual-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -657,7 +657,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.9</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.10</div>
       </div>
       <div class="resume-dual-row" id="resumeDualRow">
         <button type="button" class="resume-mini-btn" id="resumeSurahBtn" title="Lanjutkan Mode Surah">
@@ -1636,9 +1636,9 @@
       if (settingsModal.classList.contains('open')) { settingsModal.classList.remove('open'); return; }
       const jm = document.getElementById('jumpModal'); if (jm && jm.classList.contains('open')) { jm.classList.remove('open'); return; }
       if (document.body.classList.contains('in-madinah-fs')) {
-        if (typeof stopMadinahQari === 'function') stopMadinahQari();
-        releaseMadinahWakeLock();
-        document.body.classList.remove('in-madinah-fs'); releaseMadinahWakeLock();
+        if (typeof stopMadinahQari === 'function') { try { stopMadinahQari(); } catch {} }
+        if (typeof releaseMadinahWakeLock === 'function') { try { releaseMadinahWakeLock(); } catch {} }
+        document.body.classList.remove('in-madinah-fs'); if (typeof releaseMadinahWakeLock === 'function') releaseMadinahWakeLock();
         if (typeof setMode === 'function') setMode('surah');
         showFrontpage(false);
         return;
@@ -1883,11 +1883,11 @@
     document.getElementById('btnLaterOffline').onclick = () => { if (!isDownloadingAll) document.getElementById('offlinePromptModal').classList.remove('open'); };
 
     /* ==========================================================
-       BMS_MADINAH v2.9 — Single-path loader + prefetch ±1 ringan
+       BMS_MADINAH v2.10 — Single-path loader + prefetch ±1 ringan
        ========================================================== */
     const BMS_MADINAH = (() => {
       const TOTAL_PAGES = 604;
-      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v15';
+      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v16';
       const IDB_NAME = 'bms_madinah_db_v1';
       const IDB_STORE = 'handles';
       const KEY_LAST_MADINAH_PAGE = 'bms_madinah_last_page_v1';
@@ -2116,8 +2116,8 @@
           else { ws?.classList.add('hidden'); fp?.classList.remove('hidden'); dock?.classList.add('hidden'); stripEl?.classList.add('hidden'); jumpBtn?.classList.add('hidden'); }
         } else if (mode === 'madinah') {
           document.body.classList.add('in-madinah-fs');
-          syncMadinahOrientationClass();
-          requestMadinahWakeLock();
+          if (typeof syncMadinahOrientationClass === 'function') syncMadinahOrientationClass();
+          if (typeof requestMadinahWakeLock === 'function') requestMadinahWakeLock();
           try { if (!history.state || history.state.view !== 'madinah') history.pushState({ view: 'madinah' }, ''); } catch {}
           fp?.classList.add('hidden'); rv?.classList.add('hidden'); dock?.classList.add('hidden'); stripEl?.classList.add('hidden'); jumpBtn?.classList.add('hidden'); backBtn?.classList.remove('hidden');
           ws?.classList.remove('hidden', 'side-by-side'); mv?.classList.remove('hidden'); document.body.classList.add('in-reader');
