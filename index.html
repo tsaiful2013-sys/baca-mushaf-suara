@@ -11,22 +11,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=Scheherazade+New:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    @font-face {
-      font-family: 'KFGQPCV30';
-      src: url('./fonts/KFGQPC%20Hafs%20V30.ttf') format('truetype');
-      font-display: swap;
-    }
-    @font-face {
-      font-family: 'UthmanicVer18';
-      src: url('./fonts/UthmanicHafs1Ver18.woff2') format('woff2'),
-           url('./fonts/UthmanicHafs1Ver18.ttf') format('truetype');
-      font-display: swap;
-    }
-    @font-face {
-      font-family: 'UthmanicVer18TTF';
-      src: url('./fonts/UthmanicHafs1Ver18.ttf') format('truetype');
-      font-display: swap;
-    }
     :root {
       --bg: #11110f;
       --card: #1a1916;
@@ -37,7 +21,7 @@
       --arabic-text: #fffdf6;
       --muted: #b6ae9b;
       --border: rgba(212, 168, 67, 0.24);
-      --arabic-font: 'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif;
+      --arabic-font: 'Noto Naskh Arabic', 'Scheherazade New', 'Amiri', serif;
       --arabic-size: 30px;
       --trans-size: 15px;
       --wbw-size: 12px;
@@ -903,9 +887,6 @@
       <div class="setting-row">
         <div class="setting-head"><span>Font Arab</span></div>
         <select id="optArabicFont">
-          <option value="'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif">KFGQPC Hafs V30 (Saudi)</option>
-          <option value="'UthmanicVer18', 'Noto Naskh Arabic', serif">UthmanicHafs1 Ver18 (WOFF2)</option>
-          <option value="'UthmanicVer18TTF', 'Noto Naskh Arabic', serif">UthmanicHafs1 Ver18 (TTF)</option>
           <option value="'Noto Naskh Arabic', 'Scheherazade New', 'Amiri', serif">Noto Naskh Arabic</option>
           <option value="'Scheherazade New', 'Noto Naskh Arabic', serif">Scheherazade New</option>
           <option value="'Amiri', 'Noto Naskh Arabic', serif">Amiri</option>
@@ -1045,7 +1026,7 @@
     const KEY_SETTINGS = 'bms_settings_v1';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
-      font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
+      font: "'Noto Naskh Arabic', 'Scheherazade New', 'Amiri', serif",
       ar: 30, tr: 15, qari: 'Alafasy_128kbps',
       qariVol: 1.0, transVol: 1.0,
       reverbPreset: 'room', reverbMix: 0.25, wordByWord: 'off', wbwSize: 12,
@@ -1328,6 +1309,7 @@
           `;
         }).join('');
       }
+      try { history.pushState({ view: currentView, surah: currentSurah, histMenu: kind }, ''); } catch {}
       menu.innerHTML = `<div class="resume-history-head"><span>${headLabel}</span></div>${itemsHtml}`;
 
       const rect = anchorEl.getBoundingClientRect();
@@ -1887,6 +1869,10 @@
     function closeSettingsModal(fromPopstate = false) { settingsModal.classList.remove('open'); if (!fromPopstate && history.state && history.state.modal === 'settings') { closingModalFromPopstate = true; history.back(); } }
     window.addEventListener('popstate', () => {
       if (closingModalFromPopstate) { closingModalFromPopstate = false; return; }
+      const delM = document.getElementById('deleteHistoryModal');
+      if (delM && delM.classList.contains('open')) { pendingDeleteItem = null; delM.classList.remove('open'); return; }
+      const histM = document.getElementById('resumeHistoryMenu');
+      if (histM && !histM.classList.contains('hidden')) { closeResumeHistoryMenu(); return; }
       if (settingsModal.classList.contains('open')) { settingsModal.classList.remove('open'); return; }
       const jm = document.getElementById('jumpModal'); if (jm && jm.classList.contains('open')) { jm.classList.remove('open'); return; }
       if (document.body.classList.contains('in-madinah-fs')) {
@@ -1921,6 +1907,8 @@
     document.getElementById('resumeCardSurah').onclick = (e) => { e.stopPropagation(); openResumeHistoryMenu('surah', e.currentTarget); };
     document.getElementById('resumeCardMadinah').onclick = (e) => { e.stopPropagation(); openResumeHistoryMenu('madinah', e.currentTarget); };
     document.addEventListener('click', (e) => {
+      const delM = document.getElementById('deleteHistoryModal');
+      if (delM && delM.classList.contains('open')) return;
       const menu = document.getElementById('resumeHistoryMenu');
       if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target)) closeResumeHistoryMenu();
     });
@@ -1948,8 +1936,10 @@
       document.getElementById('deleteHistoryModal').classList.remove('open');
       renderResumeCard();
       const anchor = document.getElementById(kind === 'surah' ? 'resumeCardSurah' : 'resumeCardMadinah');
-      closeResumeHistoryMenu();
-      if (anchor) openResumeHistoryMenu(kind, anchor);
+      if (anchor) {
+        activeHistoryDropdown = null;
+        openResumeHistoryMenu(kind, anchor);
+      }
     };
     document.getElementById('searchSurah').oninput = (e) => renderSurahGrid(e.target.value);
     document.getElementById('optTimer').onchange = (e) => setSleepTimer(e.target.value);
