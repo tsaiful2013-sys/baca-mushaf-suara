@@ -534,7 +534,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v1.4</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v1.5</div>
       </div>
 
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
@@ -562,21 +562,7 @@
   </main>
 
   <section id="madinahView" class="madinah-stage hidden" aria-label="Mushaf Madinah">
-    <div class="madinah-toolbar">
-      <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
-        <button type="button" id="btnMadinahPrev">‹ Prev</button>
-        <input type="number" id="madinahPageInput" min="1" max="604" value="1" style="width:70px;padding:5px 7px;" />
-        <span class="hint">/ 604</span>
-        <button type="button" id="btnMadinahNext">Next ›</button>
-      </div>
-      <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
-        <button type="button" id="btnPickMadinahDir">Folder HP</button>
-        <button type="button" id="btnPickMadinahFiles">Pilih File</button>
-        <button type="button" id="btnClearMadinahLocal">Hapus Cache Hal</button>
-      </div>
-    </div>
-    <div class="hint" id="madinahSourceStatus">Sumber: Cek folder HP → Cache ±2 hal → Unduh otomatis</div>
-    <div class="madinah-canvas-wrap">
+    <div class="madinah-canvas-wrap" id="madinahSwipeWrap">
       <img id="madinahPageImg" alt="Lembaran Mushaf Madinah" loading="eager" decoding="async" />
     </div>
   </section>
@@ -2171,46 +2157,6 @@
           navigator.serviceWorker.controller.postMessage({ type: 'BMS_TRIM_MADINAH_CACHE', keepPaths });
         }
       }
-      async function ensurePageAvailable(p, isPrefetch = false) {
-        const localFile = await findLocalFile(p);
-        if (localFile) {
-          return { src: setObjUrl(p, localFile), label: 'Folder/File HP' };
-        }
-        const repoPath = repoPathFor(p);
-        if ('caches' in window) {
-          const cache = await caches.open(MADINAH_CACHE_NAME);
-          const cached = await cache.match(repoPath);
-          if (cached) {
-            const blob = await cached.blob();
-            return { src: setObjUrl(p, blob), label: 'Cache Jendela ±2' };
-          }
-        }
-        try {
-          const rRepo = await fetch(repoPath, { cache: 'no-store' });
-          if (rRepo.ok) {
-            const blob = await rRepo.blob();
-            if ('caches' in window) {
-              const cache = await caches.open(MADINAH_CACHE_NAME);
-              await cache.put(repoPath, new Response(blob, { headers: { 'Content-Type': blob.type || 'image/webp' } }));
-            }
-            return { src: setObjUrl(p, blob), label: 'Repo Lokal' };
-          }
-        } catch {}
-        const rRemote = await fetch(remoteUrlFor(p));
-        if (!rRemote.ok) throw new Error('Gagal unduh halaman');
-        const blob = await rRemote.blob();
-        if ('caches' in window) {
-          const cache = await caches.open(MADINAH_CACHE_NAME);
-          await cache.put(repoPath, new Response(blob, { headers: { 'Content-Type': blob.type || 'image/png' } }));
-        }
-        return { src: setObjUrl(p, blob), label: isPrefetch ? 'Prefetch ±2' : 'Diunduh' };
-      }
-      async function prefetchNeighbors(center) {
-        const list = [center - 2, center - 1, center + 1, center + 2].filter(p => p >= 1 && p <= TOTAL_PAGES);
-        for (const p of list) {
-          try { await ensurePageAvailable(p, true); } catch {}
-        }
-      }
       function setMadinahNotice(text, canRetryPage = null) {
         const wrap = document.getElementById('madinahSwipeWrap');
         if (!wrap) return;
@@ -2218,29 +2164,86 @@
         if (!box) {
           box = document.createElement('div');
           box.id = 'madinahNoticeBox';
-          box.style.cssText = 'padding:18px 14px;text-align:center;color:var(--muted);font-size:13px;line-height:1.5;';
+          box.style.cssText = 'padding:22px 14px;text-align:center;color:var(--muted);font-size:13px;line-height:1.55;';
           wrap.appendChild(box);
         }
-        box.innerHTML = text + (canRetryPage ? `<div style="margin-top:10px;"><button type="button" class="gold" id="btnRetryMadinahPage">Muat Ulang Hal ${canRetryPage}</button></div>` : '');
+        box.innerHTML = text + (canRetryPage ? `<div style="margin-top:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;"><button type="button" class="gold" id="btnRetryMadinahPage">Muat Ulang Hal ${canRetryPage}</button><button type="button" id="btnOpenSettingsMadinah">Pilih Folder/File HP</button></div>` : '');
         const btn = document.getElementById('btnRetryMadinahPage');
         if (btn && canRetryPage) btn.onclick = () => openPage(canRetryPage);
+        const btnS = document.getElementById('btnOpenSettingsMadinah');
+        if (btnS) btnS.onclick = () => openSettingsModal();
       }
       function clearMadinahNotice() {
         const box = document.getElementById('madinahNoticeBox');
         if (box) box.remove();
+      }
+      async function ensurePageAvailable(p, isPrefetch = false) {
+        const localFile = await findLocalFile(p);
+        if (localFile) {
+          return { src: setObjUrl(p, localFile), label: 'Folder/File HP' };
+        }
+        const repoPath = repoPathFor(p);
+        if ('caches' in window) {
+          try {
+            const cache = await caches.open(MADINAH_CACHE_NAME);
+            const cached = await cache.match(repoPath);
+            if (cached) {
+              const blob = await cached.blob();
+              if (blob && blob.size > 1000) {
+                return { src: setObjUrl(p, blob), label: 'Cache ±2' };
+              }
+            }
+          } catch {}
+        }
+        try {
+          const rRepo = await fetch(repoPath, { cache: 'no-store' });
+          if (rRepo.ok) {
+            const ct = rRepo.headers.get('content-type') || '';
+            if (ct.startsWith('image/') || ct === 'application/octet-stream' || ct === '') {
+              const blob = await rRepo.blob();
+              if (blob && blob.size > 1000) {
+                if ('caches' in window) {
+                  const cache = await caches.open(MADINAH_CACHE_NAME);
+                  await cache.put(repoPath, new Response(blob, { headers: { 'Content-Type': blob.type || 'image/webp' } }));
+                }
+                return { src: setObjUrl(p, blob), label: 'Repo Lokal' };
+              }
+            }
+          }
+        } catch {}
+        const mirrors = buildMadinahMirrors(p);
+        for (const rUrl of mirrors) {
+          try {
+            const resp = await fetch(rUrl, { mode: 'cors' });
+            if (resp && resp.ok) {
+              const ct = resp.headers.get('content-type') || '';
+              if (ct.startsWith('image/') || ct === 'application/octet-stream' || ct === '') {
+                const blob = await resp.blob();
+                if (blob && blob.size > 1500) {
+                  if ('caches' in window) {
+                    const cache = await caches.open(MADINAH_CACHE_NAME);
+                    await cache.put(repoPath, new Response(blob, { headers: { 'Content-Type': blob.type || 'image/png' } }));
+                  }
+                  return { src: setObjUrl(p, blob), label: isPrefetch ? 'Prefetch ±2' : 'Diunduh' };
+                }
+              }
+            }
+          } catch {}
+        }
+        return { src: mirrors[0], mirrors, direct: true };
+      }
+      async function prefetchNeighbors(center) {
+        const list = [center - 2, center - 1, center + 1, center + 2].filter(p => p >= 1 && p <= TOTAL_PAGES);
+        for (const p of list) {
+          try { await ensurePageAvailable(p, true); } catch {}
+        }
       }
       async function openPage(page) {
         const p = Math.min(TOTAL_PAGES, Math.max(1, Number(page) || 1));
         currentPage = p;
         saveLastPage(p);
         const img = document.getElementById('madinahPageImg');
-        const p3 = String(p).padStart(3, '0');
-        const mirrors = [
-          `https://android.quran.com/data/width_1024/page${p3}.png`,
-          `https://cdn.jsdelivr.net/gh/quran/quran.com-images@master/z/width_1024/page${p3}.png`,
-          `https://raw.githubusercontent.com/quran/quran.com-images/master/z/width_1024/page${p3}.png`,
-          `https://everyayah.com/data/QuranPages/page${p3}.png`
-        ];
+        const mirrors = buildMadinahMirrors(p);
         if (img) {
           img.style.display = 'block';
           img.dataset.mirrorIdx = '0';
@@ -2255,7 +2258,7 @@
             } else {
               img.style.display = 'none';
               setMadinahNotice(
-                `Lembaran halaman ${p} belum dapat dimuat dari jaringan. Pilih folder/file lokal di <b>Pengaturan → Sumber Lembaran Madinah</b> atau coba lagi.`,
+                `Halaman ${p} belum dapat diunduh otomatis dari jaringan/CORS. Anda bisa memilih folder atau file gambar Mushaf Madinah dari HP di Pengaturan.`,
                 p
               );
             }
@@ -2263,7 +2266,9 @@
         }
         try {
           const res = await ensurePageAvailable(p, false);
-          if (img && res && res.src) img.src = res.src;
+          if (img && res && res.src) {
+            img.src = res.src;
+          }
           pruneWindow(p);
           prefetchNeighbors(p);
         } catch {
