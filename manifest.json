@@ -1,0 +1,25 @@
+{
+  "name": "Baca Mushaf Madinah",
+  "short_name": "Mushaf Madinah",
+  "description": "Al-Qur'an per Surah & Mushaf Madinah per Halaman (Offline-first).",
+  "start_url": "/Baca-mushaf-madinah/",
+  "scope": "/Baca-mushaf-madinah/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e1311",
+  "theme_color": "#0e1311",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
