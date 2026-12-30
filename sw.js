@@ -1,5 +1,5 @@
-const CACHE_NAME = 'mushaf-madinah-v3';
-const MADINAH_PAGE_CACHE = 'bms-madinah-pages-v3';
+const CACHE_NAME = 'mushaf-madinah-v4';
+const MADINAH_PAGE_CACHE = 'bms-madinah-pages-v4';
 const ASSETS = [
   './',
   './index.html',
