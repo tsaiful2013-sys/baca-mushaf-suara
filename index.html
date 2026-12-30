@@ -567,37 +567,40 @@
       z-index: 65;
       background: var(--card);
       border: 1px solid var(--gold);
-      border-radius: 14px;
-      padding: 6px;
-      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
-      max-height: 52vh;
+      border-radius: 12px;
+      padding: 5px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+      max-height: 50vh;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      min-width: 220px;
-      max-width: min(92vw, 380px);
+      gap: 3px;
+      min-width: 170px;
+      max-width: calc(100vw - 16px);
+      box-sizing: border-box;
     }
     .resume-history-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 4px 8px 6px;
+      gap: 4px;
+      padding: 3px 6px 5px;
       border-bottom: 1px solid var(--border);
-      font-size: 11px;
+      font-size: 9.5px;
       font-weight: 700;
       color: var(--gold);
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .resume-history-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 9px 10px;
-      border-radius: 10px;
+      gap: 6px;
+      padding: 6px 7px;
+      border-radius: 8px;
       background: var(--bg);
       border: 1px solid var(--border);
       color: var(--text);
@@ -606,60 +609,75 @@
       user-select: none;
       -webkit-user-select: none;
       transition: border-color 0.14s, background 0.14s;
+      min-width: 0;
     }
     .resume-history-item:active, .resume-history-item.pressing {
       border-color: var(--gold);
       background: var(--gold-soft);
     }
     .resume-history-main {
-      font-size: 12.5px;
-      font-weight: 700;
+      font-size: 11px;
+      font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      min-width: 0;
     }
     .resume-history-sub {
-      font-size: 10.5px;
+      font-size: 9.5px;
       color: var(--muted);
       white-space: nowrap;
+      flex: 0 0 auto;
     }
     .resume-history-empty {
-      padding: 14px 10px;
+      padding: 10px 8px;
       text-align: center;
-      font-size: 12px;
+      font-size: 11px;
       color: var(--muted);
     }
     #deleteHistoryModal {
+      background: transparent !important;
       align-items: center !important;
       justify-content: center;
       padding: 16px;
       z-index: 80;
+      pointer-events: none;
+    }
+    #deleteHistoryModal.open {
+      pointer-events: auto;
     }
     .delete-modal-card {
-      width: 100%;
-      max-width: 360px;
+      width: auto;
+      min-width: 200px;
+      max-width: 240px;
       background: var(--card);
       border: 1px solid var(--gold);
-      border-radius: 18px;
-      padding: 16px;
+      border-radius: 12px;
+      padding: 10px 12px;
       display: grid;
-      gap: 12px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+      gap: 8px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      pointer-events: auto;
     }
     .delete-modal-target {
       background: var(--gold-soft);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
+      border-radius: 8px;
+      padding: 6px 8px;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 11.5px;
       color: var(--gold);
       text-align: center;
     }
     .delete-modal-actions {
       display: flex;
-      gap: 8px;
-      justify-content: flex-end;
+      gap: 6px;
+      justify-content: center;
+    }
+    .delete-modal-actions button {
+      padding: 5px 12px;
+      font-size: 11.5px;
+      border-radius: 8px;
     }
     button.danger {
       background: #8f2424;
@@ -692,7 +710,7 @@
     <div class="view-switch-bar" id="viewSwitchBar">
       <button type="button" id="tabModeSurah" class="active">Mode Surah</button>
       <button type="button" id="tabModeMadinah">Mushaf Madinah</button>
-      <button type="button" id="tabModeJump">Cari / Lompat</button>
+      <button type="button" id="tabModeJump">Lompat ke...</button>
     </div>
     <div class="surah-strip hidden" id="surahStrip"></div>
         <div class="header-last-madinah" id="headerLastMadinah">Terakhir baca Mushaf: -</div>
@@ -711,14 +729,12 @@
             <span class="resume-label">Terakhir Surah</span>
             <span class="resume-mini-btn">Riwayat ▾</span>
           </div>
-          <div class="resume-main" id="resumeCardSurahText">Belum ada</div>
         </div>
         <div class="resume-card" id="resumeCardMadinah">
           <div class="resume-card-top">
             <span class="resume-label">Terakhir Mushaf</span>
             <span class="resume-mini-btn">Riwayat ▾</span>
           </div>
-          <div class="resume-main" id="resumeCardMadinahText">Belum ada</div>
         </div>
       </div>
     </div>
@@ -743,7 +759,7 @@
           <span class="madinah-fs-meta" id="madinahFsTitle">Hal 1 · Al-Fatihah</span>
         </div>
         <div style="display:flex;align-items:center;gap:5px;flex:0 0 auto;">
-          <button type="button" id="btnMadinahJump">Cari</button>
+          <button type="button" id="btnMadinahJump">Lompat ke...</button>
           <button type="button" id="btnMadinahSettings">⚙</button>
         </div>
       </div>
@@ -805,11 +821,9 @@
 
   <div class="modal" id="deleteHistoryModal">
     <div class="delete-modal-card">
-      <div style="font-weight:700;color:var(--gold);font-size:15px;" id="deleteModalTitle">Hapus Riwayat Bacaan</div>
-      <div class="hint" id="deleteModalDesc">Yakin ingin menghapus riwayat ini dari daftar?</div>
+      <div style="font-weight:700;color:var(--gold);font-size:12.5px;text-align:center;" id="deleteModalTitle">Hapus dari riwayat?</div>
       <div class="delete-modal-target" id="deleteModalTarget">-</div>
       <div class="delete-modal-actions">
-        <button type="button" id="btnCancelDeleteHistory">Batal</button>
         <button type="button" class="danger" id="btnConfirmDeleteHistory">Hapus</button>
       </div>
     </div>
@@ -1278,16 +1292,12 @@
     function openDeleteHistoryModal(kind, index, item) {
       pendingDeleteItem = { kind, index, item };
       const titleEl = document.getElementById('deleteModalTitle');
-      const descEl = document.getElementById('deleteModalDesc');
       const targetEl = document.getElementById('deleteModalTarget');
+      titleEl.textContent = 'Hapus dari riwayat?';
       if (kind === 'surah') {
-        titleEl.textContent = 'Hapus Riwayat Surah';
-        descEl.textContent = 'Hapus surah dan nomor ayat ini dari daftar bacaan terakhir?';
-        targetEl.textContent = `${item.surah}. ${item.name || 'Surah'} · Ayat ${item.ayah}`;
+        targetEl.textContent = `${item.surah}. ${item.name || 'Surah'} · Ay ${item.ayah}`;
       } else {
-        titleEl.textContent = 'Hapus Riwayat Mushaf';
-        descEl.textContent = 'Hapus nama surah dan halaman ini dari daftar bacaan terakhir?';
-        targetEl.textContent = `${item.name || 'Mushaf'} · Halaman ${item.page}`;
+        targetEl.textContent = `${item.name || 'Mushaf'} · Hal ${item.page}`;
       }
       document.getElementById('deleteHistoryModal').classList.add('open');
     }
@@ -1300,16 +1310,16 @@
       }
       activeHistoryDropdown = kind;
       const list = loadHistoryList(kind === 'surah' ? KEY_SURAH_HISTORY : KEY_MADINAH_HISTORY);
-      const headLabel = kind === 'surah' ? 'Riwayat Surah (Tekan lama = Hapus)' : 'Riwayat Mushaf (Tekan lama = Hapus)';
+      const headLabel = kind === 'surah' ? 'Riwayat Surah' : 'Riwayat Mushaf';
       let itemsHtml = '';
       if (!list.length) {
-        itemsHtml = `<div class="resume-history-empty">Belum ada riwayat tersimpan</div>`;
+        itemsHtml = `<div class="resume-history-empty">Belum ada riwayat</div>`;
       } else {
         itemsHtml = list.map((item, idx) => {
           const mainText = kind === 'surah'
-            ? `${item.surah}. ${item.name || 'Surah'} · Ay ${item.ayah}`
-            : `${item.name || 'Mushaf'} · Hal ${item.page}`;
-          const subText = kind === 'surah' ? `Ayat ${item.ayah}` : `Hal ${item.page}`;
+            ? `${item.surah}. ${item.name || 'Surah'}`
+            : `${item.name || 'Mushaf'}`;
+          const subText = kind === 'surah' ? `Ay ${item.ayah}` : `Hal ${item.page}`;
           return `
             <div class="resume-history-item" data-idx="${idx}" role="button" tabindex="0">
               <span class="resume-history-main">${mainText}</span>
@@ -1321,14 +1331,14 @@
       menu.innerHTML = `<div class="resume-history-head"><span>${headLabel}</span></div>${itemsHtml}`;
 
       const rect = anchorEl.getBoundingClientRect();
-      const menuWidth = Math.max(rect.width, 230);
-      menu.style.width = `${Math.min(menuWidth, window.innerWidth - 16)}px`;
+      const targetWidth = Math.min(Math.max(rect.width, 175), window.innerWidth - 16);
+      menu.style.width = `${targetWidth}px`;
+      menu.classList.remove('hidden');
       let left = rect.left;
-      if (left + menu.offsetWidth > window.innerWidth - 8) left = window.innerWidth - menu.offsetWidth - 8;
+      if (left + targetWidth > window.innerWidth - 8) left = window.innerWidth - targetWidth - 8;
       if (left < 8) left = 8;
       menu.style.left = `${left}px`;
       menu.style.top = `${Math.min(rect.bottom + 6, window.innerHeight - 220)}px`;
-      menu.classList.remove('hidden');
 
       menu.querySelectorAll('.resume-history-item').forEach((row) => {
         const idx = Number(row.dataset.idx);
@@ -1908,10 +1918,12 @@
       const menu = document.getElementById('resumeHistoryMenu');
       if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target)) closeResumeHistoryMenu();
     });
-    document.getElementById('btnCancelDeleteHistory').onclick = () => {
-      pendingDeleteItem = null;
-      document.getElementById('deleteHistoryModal').classList.remove('open');
-    };
+    document.getElementById('deleteHistoryModal').addEventListener('click', (e) => {
+      if (e.target.id === 'deleteHistoryModal') {
+        pendingDeleteItem = null;
+        document.getElementById('deleteHistoryModal').classList.remove('open');
+      }
+    });
     document.getElementById('btnConfirmDeleteHistory').onclick = () => {
       if (!pendingDeleteItem) return;
       const { kind, index } = pendingDeleteItem;
