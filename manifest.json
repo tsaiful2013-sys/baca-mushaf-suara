@@ -3,7 +3,7 @@
   "short_name": "MushafSuara",
   "description": "PWA Al-Qur'an per surah & Mushaf Madinah per halaman dengan audio Qari dan TTS.",
   "start_url": "/Baca-mushaf-suara/",
-  "scope": "/Baca-mushaf-suara/",
+  "scope": "/baca-mushaf-suara/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#11110f",
