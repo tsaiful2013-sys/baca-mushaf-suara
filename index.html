@@ -1613,10 +1613,16 @@
     }
 
     let lastScrolledAyah = null, scrollTimerId = null;
+    let suppressAutoScrollOnce = false;
     function highlightPlaying(ayahNum) {
       activePlayAyah = ayahNum;
       savePlayPos(currentSurah, ayahNum, activeMode);
       document.querySelectorAll('.ayah-card').forEach(el => el.classList.toggle('playing', Number(el.dataset.ayah) === ayahNum));
+      if (suppressAutoScrollOnce) {
+        suppressAutoScrollOnce = false;
+        lastScrolledAyah = ayahNum;
+        return;
+      }
       const card = document.querySelector(`.ayah-card[data-ayah="${ayahNum}"]`);
       if (card && lastScrolledAyah !== ayahNum) {
         lastScrolledAyah = ayahNum;
@@ -1847,8 +1853,8 @@
       };
       run();
     }
-    function playQariAyah(idx) { startSequence([{ type: 'qari', idx }], false); }
-    function speakAyah(idx) { startSequence([{ type: 'trans', idx }], false); }
+    function playQariAyah(idx) { suppressAutoScrollOnce = true; startSequence([{ type: 'qari', idx }], false); }
+    function speakAyah(idx) { suppressAutoScrollOnce = true; startSequence([{ type: 'trans', idx }], false); }
 
     document.getElementById('btnQariCont').onclick = () => { setActiveMode('qariCont'); playByMode(getVisibleStartIndex()); };
     document.getElementById('btnBothOne').onclick = () => { setActiveMode('bothOne'); playByMode(getVisibleStartIndex()); };
