@@ -1927,9 +1927,10 @@
     function syncHeaderPadding() {
       const h = document.querySelector('header');
       if (h) {
-        document.body.style.paddingTop = (h.offsetHeight + 4) + 'px';
+        const hh = h.offsetHeight;
+        document.body.style.paddingTop = (hh + 8) + 'px';
         const fpSticky = document.getElementById('frontpageStickyTop');
-        if (fpSticky) fpSticky.style.top = h.offsetHeight + 'px';
+        if (fpSticky) fpSticky.style.top = hh + 'px';
       }
     }
     window.addEventListener('resize', syncHeaderPadding);
@@ -2196,14 +2197,36 @@
             return { src: setObjUrl(p, blob), label: 'Repo Lokal' };
           }
         } catch {}
-        const rRemote = await fetch(remoteUrlFor(p));
-        if (!rRemote.ok) throw new Error('Gagal unduh halaman');
-        const blob = await rRemote.blob();
+        const p3 = String(p).padStart(3, '0');
+        const remotes = [
+          `https://android.quran.com/data/width_1024/page${p3}.png`,
+          `https://cdn.jsdelivr.net/gh/quran/quran.com-images@master/z/width_1024/page${p3}.png`,
+          `https://raw.githubusercontent.com/quran/quran.com-images/master/z/width_1024/page${p3}.png`,
+          `https://everyayah.com/data/QuranPages/page${p3}.png`
+        ];
+        let blob = null;
+        let usedSource = '';
+        for (const rUrl of remotes) {
+          try {
+            const resp = await fetch(rUrl, { mode: 'cors' });
+            if (resp && resp.ok) {
+              const b = await resp.blob();
+              if (b && b.size > 1000) {
+                blob = b;
+                usedSource = new URL(rUrl).hostname;
+                break;
+              }
+            }
+          } catch {}
+        }
+        if (!blob) {
+          return { src: remotes[0], label: 'Direct CDN (fallback)', direct: true };
+        }
         if ('caches' in window) {
           const cache = await caches.open(MADINAH_CACHE_NAME);
           await cache.put(repoPath, new Response(blob, { headers: { 'Content-Type': blob.type || 'image/png' } }));
         }
-        return { src: setObjUrl(p, blob), label: isPrefetch ? 'Prefetch ±2' : 'Diunduh' };
+        return { src: setObjUrl(p, blob), label: isPrefetch ? `Prefetch ±2 (${usedSource})` : `Diunduh (${usedSource})` };
       }
       async function prefetchNeighbors(center) {
         const list = [center - 2, center - 1, center + 1, center + 2].filter(p => p >= 1 && p <= TOTAL_PAGES);
@@ -2221,7 +2244,17 @@
         try {
           const res = await ensurePageAvailable(p, false);
           const img = document.getElementById('madinahPageImg');
-          if (img) img.src = res.src;
+          if (img) {
+            img.onerror = () => {
+              const p3 = String(p).padStart(3, '0');
+              if (!img.dataset.fb1) {
+                img.dataset.fb1 = '1';
+                img.src = `https://cdn.jsdelivr.net/gh/quran/quran.com-images@master/z/width_1024/page${p3}.png`;
+              }
+            };
+            delete img.dataset.fb1;
+            img.src = res.src;
+          }
           if (st) st.textContent = `Hal ${p}/${TOTAL_PAGES} · ${res.label} (auto-prefetch ±2)`;
           pruneWindow(p);
           prefetchNeighbors(p);
