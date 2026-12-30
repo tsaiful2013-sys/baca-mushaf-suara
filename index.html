@@ -554,7 +554,7 @@
       text-overflow: ellipsis;
     }
 
-    /* v2.10 Dual compact last-read bar on frontpage */
+    /* v2.11 Dual compact last-read bar on frontpage */
     .resume-dual-row {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -575,10 +575,7 @@
       min-width: 0;
       text-align: left;
     }
-    .resume-mini-btn .mini-txt {
-      min-width: 0;
-      overflow: hidden;
-    }
+    .resume-mini-btn .mini-txt { min-width: 0; overflow: hidden; }
     .resume-mini-btn .mini-lbl {
       font-size: 9px;
       text-transform: uppercase;
@@ -604,7 +601,6 @@
       background: var(--gold);
       color: #14120d;
     }
-    /* Landscape zoom/scroll override for Mushaf Madinah */
     body.in-madinah-fs.is-landscape .madinah-stage {
       display: block !important;
       height: auto !important;
@@ -657,7 +653,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.10</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.11</div>
       </div>
       <div class="resume-dual-row" id="resumeDualRow">
         <button type="button" class="resume-mini-btn" id="resumeSurahBtn" title="Lanjutkan Mode Surah">
@@ -1883,11 +1879,11 @@
     document.getElementById('btnLaterOffline').onclick = () => { if (!isDownloadingAll) document.getElementById('offlinePromptModal').classList.remove('open'); };
 
     /* ==========================================================
-       BMS_MADINAH v2.10 — Single-path loader + prefetch ±1 ringan
+       BMS_MADINAH v2.11 — Single-path loader + prefetch ±1 ringan
        ========================================================== */
     const BMS_MADINAH = (() => {
       const TOTAL_PAGES = 604;
-      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v16';
+      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v17';
       const IDB_NAME = 'bms_madinah_db_v1';
       const IDB_STORE = 'handles';
       const KEY_LAST_MADINAH_PAGE = 'bms_madinah_last_page_v1';
@@ -2427,51 +2423,61 @@
     try { history.replaceState({ view: 'frontpage', guard: true }, ''); history.pushState({ view: 'frontpage' }, ''); } catch {}
     maybeShowOfflinePrompt();
   
-    let madinahWakeLock = null;
-    async function requestMadinahWakeLock() {
+    var madinahWakeLock = null;
+    function requestMadinahWakeLock() {
       try {
-        if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+        if (navigator && navigator.wakeLock && document.visibilityState === 'visible') {
           if (madinahWakeLock) return;
-          madinahWakeLock = await navigator.wakeLock.request('screen');
-          madinahWakeLock.addEventListener('release', () => { madinahWakeLock = null; });
+          navigator.wakeLock.request('screen').then(function(lock) {
+            madinahWakeLock = lock;
+            if (lock && lock.addEventListener) {
+              lock.addEventListener('release', function() { madinahWakeLock = null; });
+            }
+          }).catch(function(){});
         }
-      } catch {}
+      } catch (e) {}
     }
-    async function releaseMadinahWakeLock() {
+    function releaseMadinahWakeLock() {
       try {
-        if (madinahWakeLock) {
-          await madinahWakeLock.release();
+        if (madinahWakeLock && madinahWakeLock.release) {
+          madinahWakeLock.release().catch(function(){});
           madinahWakeLock = null;
         }
-      } catch {}
+      } catch (e) {}
     }
     function syncMadinahOrientationClass() {
-      const isLand = window.innerWidth > window.innerHeight || (screen.orientation && String(screen.orientation.type).includes('landscape'));
+      var isLand = window.innerWidth > window.innerHeight || (window.screen && window.screen.orientation && String(window.screen.orientation.type).indexOf('landscape') !== -1);
       document.body.classList.toggle('is-landscape', Boolean(isLand));
     }
     window.addEventListener('resize', syncMadinahOrientationClass, { passive: true });
-    window.addEventListener('orientationchange', () => setTimeout(syncMadinahOrientationClass, 120), { passive: true });
-    document.addEventListener('visibilitychange', () => {
+    window.addEventListener('orientationchange', function() { setTimeout(syncMadinahOrientationClass, 120); }, { passive: true });
+    document.addEventListener('visibilitychange', function() {
       if (document.visibilityState === 'visible' && document.body.classList.contains('in-madinah-fs')) {
         requestMadinahWakeLock();
       }
     });
     syncMadinahOrientationClass();
 
-    document.getElementById('resumeSurahBtn')?.addEventListener('click', () => {
-      const last = getLastRead();
-      if (typeof setMode === 'function') setMode('surah');
-      if (last && last.surah) openSurah(last.surah, last.ayah || 1, true);
-      else openSurah(1, 1, true);
-    });
-    document.getElementById('resumeMadinahBtn')?.addEventListener('click', () => {
-      let mp = 1;
-      try { mp = Number(localStorage.getItem('bms_last_madinah_page_v1') || '1') || 1; } catch {}
-      if (typeof setMode === 'function') setMode('madinah');
-      if (window.BMS_MADINAH && typeof window.BMS_MADINAH.openPage === 'function') {
-        window.BMS_MADINAH.openPage(mp, 0);
-      }
-    });
+    var rSurahBtn = document.getElementById('resumeSurahBtn');
+    if (rSurahBtn) {
+      rSurahBtn.addEventListener('click', function() {
+        var last = getLastRead();
+        if (typeof setMode === 'function') setMode('surah');
+        if (last && last.surah) openSurah(last.surah, last.ayah || 1, true);
+        else openSurah(1, 1, true);
+      });
+    }
+    var rMadBtn = document.getElementById('resumeMadinahBtn');
+    if (rMadBtn) {
+      rMadBtn.addEventListener('click', function() {
+        var mp = 1;
+        try { mp = Number(localStorage.getItem('bms_last_madinah_page_v1') || '1') || 1; } catch (e) {}
+        if (typeof setMode === 'function') setMode('madinah');
+        if (window.BMS_MADINAH && typeof window.BMS_MADINAH.openPage === 'function') {
+          window.BMS_MADINAH.openPage(mp, 0);
+        }
+      });
+    }
 
 </script>
 </body>
