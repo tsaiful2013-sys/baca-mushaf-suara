@@ -390,6 +390,101 @@
       color: #14120d;
       padding: 10px 12px;
     }
+
+    /* Fullscreen Mushaf Madinah v2.2 */
+    body.in-madinah-fs {
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+      overflow-x: hidden;
+    }
+    body.in-madinah-fs header {
+      display: none !important;
+    }
+    body.in-madinah-fs #workspaceLayout {
+      max-width: 100vw;
+      padding: 0;
+      margin: 0;
+    }
+    body.in-madinah-fs .madinah-stage {
+      max-width: 100vw;
+      padding: 0;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0;
+    }
+    body.in-madinah-fs .madinah-canvas-wrap {
+      border: 0;
+      border-radius: 0;
+      padding: 4px 2px 54px;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg);
+      min-height: calc(100vh - 44px);
+    }
+    body.in-madinah-fs .madinah-canvas-wrap img {
+      width: 100%;
+      max-width: 100%;
+      height: auto;
+      max-height: calc(100vh - 96px);
+      object-fit: contain;
+      border-radius: 0;
+    }
+    .madinah-fs-top {
+      position: sticky;
+      top: 0;
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      background: rgba(17, 17, 15, 0.92);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(6px);
+      font-size: 12px;
+    }
+    body[data-theme="oled"] .madinah-fs-top { background: rgba(0, 0, 0, 0.94); }
+    body[data-theme="light"] .madinah-fs-top { background: rgba(246, 243, 234, 0.95); }
+    body[data-theme="sepia"] .madinah-fs-top { background: rgba(239, 229, 209, 0.95); }
+    .madinah-fs-bottom {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: rgba(17, 17, 15, 0.94);
+      border-top: 1px solid var(--border);
+      backdrop-filter: blur(6px);
+      font-size: 12px;
+    }
+    body[data-theme="oled"] .madinah-fs-bottom { background: rgba(0, 0, 0, 0.95); }
+    body[data-theme="light"] .madinah-fs-bottom { background: rgba(246, 243, 234, 0.95); }
+    body[data-theme="sepia"] .madinah-fs-bottom { background: rgba(239, 229, 209, 0.95); }
+    .madinah-fs-top button,
+    .madinah-fs-bottom button {
+      padding: 5px 9px;
+      font-size: 11px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .madinah-fs-meta {
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   </style>
 </head>
 <body data-theme="dark">
@@ -417,7 +512,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.1</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.2</div>
       </div>
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
         <div>
@@ -442,9 +537,24 @@
     </main>
 
     <section id="madinahView" class="madinah-stage hidden" aria-label="Mushaf Madinah">
+      <div class="madinah-fs-top">
+        <div style="display:flex;align-items:center;gap:6px;min-width:0;">
+          <button type="button" id="btnMadinahExit">← Surah</button>
+          <span class="madinah-fs-meta" id="madinahFsTitle">Hal 1 · Al-Fatihah</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:5px;flex:0 0 auto;">
+          <button type="button" id="btnMadinahJump">Cari</button>
+          <button type="button" id="btnMadinahSettings">⚙</button>
+        </div>
+      </div>
 
       <div class="madinah-canvas-wrap" id="madinahSwipeWrap">
         <img id="madinahPageImg" alt="Lembaran Mushaf Madinah" loading="eager" decoding="async" />
+      </div>
+
+      <div class="madinah-fs-bottom">
+        <span class="hint" id="madinahLastReadBadge" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Belum ditandai</span>
+        <button type="button" class="gold" id="btnMarkMadinah">Tandai Terakhir Dibaca</button>
       </div>
     </section>
   </div>
@@ -1395,9 +1505,46 @@
 
     const SURAH_START_PAGE = [1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,584,585,586,587,587,588,589,590,590,591,591,592,592,593,593,594,594,595,595,595,596,596,596,596,597,597,597,597,598,598,598,598,598,599,599];
 
+    let jumpModalPurpose = 'jump'; // 'jump' | 'mark'
+
+    function getSurahByPage(pageNum) {
+      let found = 1;
+      for (let i = 0; i < SURAH_START_PAGE.length; i++) {
+        if (SURAH_START_PAGE[i] <= pageNum) found = i + 1;
+        else break;
+      }
+      return SURAHS.find(x => x[0] === found) || SURAHS[0];
+    }
+
+    function updateMadinahFsBadges(pageNum) {
+      const s = getSurahByPage(pageNum || 1);
+      const titleEl = document.getElementById('madinahFsTitle');
+      if (titleEl && s) titleEl.textContent = `Hal ${pageNum} · ${s[1]}`;
+      const badgeEl = document.getElementById('madinahLastReadBadge');
+      const last = getLastRead();
+      if (badgeEl) {
+        if (last) badgeEl.textContent = `Tersimpan: ${last.name} · Ayat ${last.ayah}${last.madinahPage ? ` (Hal ${last.madinahPage})` : ''}`;
+        else badgeEl.textContent = 'Belum ada tanda bacaan';
+      }
+    }
+
     function executeJumpTo(surahNum, ayahNum = 1) {
       document.getElementById('jumpModal').classList.remove('open');
-      if (document.getElementById('tabModeMadinah')?.classList.contains('active')) {
+      if (jumpModalPurpose === 'mark') {
+        const s = SURAHS.find(x => x[0] === surahNum);
+        const curPage = Number(localStorage.getItem('bms_madinah_last_page_v1')) || (SURAH_START_PAGE[surahNum - 1] || 1);
+        localStorage.setItem(KEY_LAST, JSON.stringify({
+          surah: surahNum,
+          name: s ? s[1] : '',
+          ayah: ayahNum,
+          madinahPage: curPage
+        }));
+        renderResumeCard();
+        updateMadinahFsBadges(curPage);
+        jumpModalPurpose = 'jump';
+        return;
+      }
+      if (document.body.classList.contains('in-madinah-fs') || document.getElementById('tabModeMadinah')?.classList.contains('active')) {
         const targetPage = SURAH_START_PAGE[surahNum - 1] || 1;
         BMS_MADINAH.openPage(targetPage, 0);
       } else {
@@ -1407,7 +1554,7 @@
 
     function showJumpSurahStep(filter = '') {
       const q = filter.trim().toLowerCase();
-      document.getElementById('jumpModalTitle').textContent = 'Cari & Lompat Surah';
+      document.getElementById('jumpModalTitle').textContent = jumpModalPurpose === 'mark' ? 'Tandai Surah & Ayat Terakhir' : 'Cari & Lompat Surah';
       document.getElementById('btnJumpBackSurah').classList.add('hidden');
       document.getElementById('jumpSurahStep').classList.remove('hidden');
       document.getElementById('jumpAyahStep').classList.add('hidden');
@@ -1435,7 +1582,7 @@
       const info = SURAHS.find(x => x[0] === surahNum);
       if (!info) return;
       const [num, name, count, ar] = info;
-      document.getElementById('jumpModalTitle').textContent = 'Pilih Ayat';
+      document.getElementById('jumpModalTitle').textContent = jumpModalPurpose === 'mark' ? 'Pilih Ayat Terakhir Dibaca' : 'Pilih Ayat';
       document.getElementById('btnJumpBackSurah').classList.remove('hidden');
       document.getElementById('jumpSurahStep').classList.add('hidden');
       document.getElementById('jumpAyahStep').classList.remove('hidden');
@@ -1455,7 +1602,8 @@
       });
     }
 
-    function openJumpModal() {
+    function openJumpModal(purpose = 'jump') {
+      jumpModalPurpose = purpose;
       const searchEl = document.getElementById('jumpSearchSurah');
       if (searchEl) searchEl.value = '';
       showJumpSurahStep('');
@@ -1552,11 +1700,11 @@
     document.getElementById('btnLaterOffline').onclick = () => { if (!isDownloadingAll) document.getElementById('offlinePromptModal').classList.remove('open'); };
 
     /* ==========================================================
-       BMS_MADINAH v2.1 — Single-path loader + prefetch ±1 ringan
+       BMS_MADINAH v2.2 — Single-path loader + prefetch ±1 ringan
        ========================================================== */
     const BMS_MADINAH = (() => {
       const TOTAL_PAGES = 604;
-      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v7';
+      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v8';
       const IDB_NAME = 'bms_madinah_db_v1';
       const IDB_STORE = 'handles';
       const KEY_LAST_MADINAH_PAGE = 'bms_madinah_last_page_v1';
@@ -1584,8 +1732,7 @@
 
       function saveLastPage(p) {
         try { localStorage.setItem(KEY_LAST_MADINAH_PAGE, String(p)); } catch {}
-        const ind = document.getElementById('madinahPageIndicator');
-        if (ind) ind.textContent = `Hal ${p}`;
+        if (typeof updateMadinahFsBadges === 'function') updateMadinahFsBadges(p);
       }
       function getLastPage() {
         try { const v = Number(localStorage.getItem(KEY_LAST_MADINAH_PAGE)); if (v >= 1 && v <= TOTAL_PAGES) return v; } catch {}
@@ -1771,10 +1918,12 @@
         
 
         if (mode === 'surah') {
+          document.body.classList.remove('in-madinah-fs');
           mv?.classList.add('hidden'); ws?.classList.remove('side-by-side');
           if (currentView === 'reader') { fp?.classList.add('hidden'); ws?.classList.remove('hidden'); rv?.classList.remove('hidden'); dock?.classList.remove('hidden'); stripEl?.classList.remove('hidden'); jumpBtn?.classList.remove('hidden'); }
           else { ws?.classList.add('hidden'); fp?.classList.remove('hidden'); dock?.classList.add('hidden'); stripEl?.classList.add('hidden'); jumpBtn?.classList.add('hidden'); }
         } else if (mode === 'madinah') {
+          document.body.classList.add('in-madinah-fs');
           fp?.classList.add('hidden'); rv?.classList.add('hidden'); dock?.classList.add('hidden'); stripEl?.classList.add('hidden'); jumpBtn?.classList.add('hidden'); backBtn?.classList.remove('hidden');
           ws?.classList.remove('hidden', 'side-by-side'); mv?.classList.remove('hidden'); document.body.classList.add('in-reader');
           openPage(getLastPage());
@@ -1791,7 +1940,15 @@
         dirHandle = await loadHandle();
         document.getElementById('tabModeSurah').onclick = () => setMode('surah');
         document.getElementById('tabModeMadinah').onclick = () => setMode('madinah');
-        document.getElementById('tabModeJump').onclick = () => openJumpModal();
+        document.getElementById('tabModeJump').onclick = () => openJumpModal('jump');
+        document.getElementById('btnMadinahExit').onclick = () => setMode('surah');
+        document.getElementById('btnMadinahJump').onclick = () => openJumpModal('jump');
+        document.getElementById('btnMadinahSettings').onclick = () => openSettingsModal();
+        document.getElementById('btnMarkMadinah').onclick = () => {
+          const s = getSurahByPage(currentPage);
+          openJumpModal('mark');
+          if (s) showJumpAyahStep(s[0]);
+        };
 
         document.getElementById('btnClearMadinahLocal').onclick = () => cleanupAll(true);
         document.getElementById('btnPickMadinahFiles').onclick = () => {
