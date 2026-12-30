@@ -300,8 +300,13 @@
     }
 
     /* Aesthetic Jump Modal (Frontpage-style) */
+    #jumpModal {
+      align-items: flex-start !important;
+      padding-top: 20vh !important;
+    }
     .jump-panel {
-      max-height: 86vh;
+      height: 78vh;
+      max-height: 78vh;
       display: flex !important;
       flex-direction: column;
       gap: 10px;
@@ -385,9 +390,10 @@
     }
     .jump-ayah-btn.open-start {
       grid-column: 1 / -1;
-      background: var(--gold);
+      background: #f3ead0;
       border-color: var(--gold);
-      color: #14120d;
+      color: #1e1d19;
+      font-weight: 700;
       padding: 10px 12px;
     }
 
@@ -542,7 +548,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.5</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.6</div>
       </div>
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
         <div>
@@ -1736,11 +1742,11 @@
     document.getElementById('btnLaterOffline').onclick = () => { if (!isDownloadingAll) document.getElementById('offlinePromptModal').classList.remove('open'); };
 
     /* ==========================================================
-       BMS_MADINAH v2.5 — Single-path loader + prefetch ±1 ringan
+       BMS_MADINAH v2.6 — Single-path loader + prefetch ±1 ringan
        ========================================================== */
     const BMS_MADINAH = (() => {
       const TOTAL_PAGES = 604;
-      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v11';
+      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v12';
       const IDB_NAME = 'bms_madinah_db_v1';
       const IDB_STORE = 'handles';
       const KEY_LAST_MADINAH_PAGE = 'bms_madinah_last_page_v1';
@@ -1873,8 +1879,16 @@
         if (!img) return;
 
         img.style.display = 'block';
-        img.style.opacity = '0.9';
-        img.style.transform = swipeDir ? `translate3d(${swipeDir * 18}px, 0, 0)` : 'none';
+        img.style.transition = 'opacity 0.08s linear, transform 0.1s ease-out';
+        img.style.opacity = '0.96';
+        img.style.transform = swipeDir ? `translate3d(${swipeDir * 8}px, 0, 0)` : 'none';
+        // Prefetch neighbor pages for instant swipe
+        [p - 1, p + 1].forEach(np => {
+          if (np >= 1 && np <= TOTAL_PAGES) {
+            const pre = new Image();
+            pre.src = buildMadinahMirrors(np)[0];
+          }
+        });
 
         const localFallbackList = [repoPathFor(p), ...buildMadinahMirrors(p)];
         img.dataset.mirrorIdx = '0';
@@ -2082,13 +2096,21 @@
 
       async function buildQueueForPage(pageNum) {
         const qariKey = (typeof settings !== 'undefined' && settings.qari) ? settings.qari : 'Alafasy_128kbps';
+        const bismillahUrl = `https://everyayah.com/data/${qariKey}/001001.mp3`;
         const exactVerses = await fetchPageVerseRange(pageNum);
         if (exactVerses && exactVerses.length) {
-          return exactVerses.map(v => ({
-            surah: v.surah,
-            ayah: v.ayah,
-            url: `https://everyayah.com/data/${qariKey}/${pad3Local(v.surah)}${pad3Local(v.ayah)}.mp3`
-          }));
+          const out = [];
+          for (const v of exactVerses) {
+            if (v.ayah === 1 && v.surah !== 1 && v.surah !== 9) {
+              out.push({ surah: v.surah, ayah: 0, label: 'Bismillah', url: bismillahUrl });
+            }
+            out.push({
+              surah: v.surah,
+              ayah: v.ayah,
+              url: `https://everyayah.com/data/${qariKey}/${pad3Local(v.surah)}${pad3Local(v.ayah)}.mp3`
+            });
+          }
+          return out;
         }
         // Fallback if offline / API unreachable
         const surahNums = getPageSurahRange(pageNum);
@@ -2140,7 +2162,7 @@
             return;
           }
           const item = madinahQariQueue[madinahQariIdx++];
-          setMadinahQariStatus(`Hal ${pageNum} · QS ${item.surah}:${item.ayah}`);
+          setMadinahQariStatus(`Hal ${pageNum} · QS ${item.surah}:${item.ayah === 0 ? 'Bismillah' : item.ayah}`);
           if (!madinahQariAudio) madinahQariAudio = new Audio();
           madinahQariAudio.preload = 'auto';
           madinahQariAudio.src = item.url;
