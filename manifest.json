@@ -6,8 +6,8 @@
   "scope": "/Baca-mushaf-madinah/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0e1311",
-  "theme_color": "#0e1311",
+  "background_color": "#11110f",
+  "theme_color": "#11110f",
   "icons": [
     { "src": "./icon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "./icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }

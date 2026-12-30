@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bmm-madinah-v2.0.0';
+const CACHE_NAME = 'bmm-madinah-v3.0.0';
 const PAGES_CACHE = 'bmm-pages-v1';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
 
@@ -35,7 +35,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname.includes('/pages/') || url.pathname.includes('/fonts/')) {
+  if (isSameOrigin && url.pathname.includes('/fonts/')) {
     event.respondWith(
       caches.open(PAGES_CACHE).then((cache) =>
         cache.match(req).then((cached) => cached || fetch(req).then((res) => {
