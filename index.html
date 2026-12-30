@@ -283,11 +283,11 @@
       max-width: 100%; height: auto; border-radius: 8px; display: block; margin: 0 auto;
       transition: opacity 0.16s ease, transform 0.18s ease, filter 0.2s ease;
     }
-    /* Fix v1.8: Filter agar lembaran scan Mushaf Madinah nyaman & jelas dibaca di tema gelap/OLED */
+    /* Fix v1.9: Filter agar lembaran scan Mushaf Madinah nyaman & jelas dibaca di tema gelap/OLED */
     body[data-theme="dark"] .madinah-canvas-wrap img,
     body[data-theme="oled"] .madinah-canvas-wrap img {
-      filter: invert(0.92) hue-rotate(180deg) contrast(1.08) brightness(0.94);
-      background: #141310;
+      filter: invert(1) brightness(0.96);
+      background: transparent;
     }
     body[data-theme="sepia"] .madinah-canvas-wrap img {
       filter: sepia(0.22) contrast(1.02) brightness(0.97);
@@ -319,7 +319,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v1.8</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v1.9</div>
       </div>
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
         <div>
@@ -344,14 +344,7 @@
     </main>
 
     <section id="madinahView" class="madinah-stage hidden" aria-label="Mushaf Madinah">
-      <div class="madinah-toolbar">
-        <span id="madinahFolderLabel" class="hint">Siap</span>
-        <div style="display:flex;gap:6px;align-items:center;">
-          <button type="button" id="btnMadinahPrev">← Seb.</button>
-          <span id="madinahPageIndicator" style="font-weight:700;color:var(--gold);min-width:64px;text-align:center;">Hal 1</span>
-          <button type="button" id="btnMadinahNext">Berik. →</button>
-        </div>
-      </div>
+
       <div class="madinah-canvas-wrap" id="madinahSwipeWrap">
         <img id="madinahPageImg" alt="Lembaran Mushaf Madinah" loading="eager" decoding="async" />
       </div>
@@ -1380,11 +1373,11 @@
     document.getElementById('btnLaterOffline').onclick = () => { if (!isDownloadingAll) document.getElementById('offlinePromptModal').classList.remove('open'); };
 
     /* ==========================================================
-       BMS_MADINAH v1.8 — Single-path loader + prefetch ±1 ringan
+       BMS_MADINAH v1.9 — Single-path loader + prefetch ±1 ringan
        ========================================================== */
     const BMS_MADINAH = (() => {
       const TOTAL_PAGES = 604;
-      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v4';
+      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v5';
       const IDB_NAME = 'bms_madinah_db_v1';
       const IDB_STORE = 'handles';
       const KEY_LAST_MADINAH_PAGE = 'bms_madinah_last_page_v1';
@@ -1620,8 +1613,7 @@
         document.getElementById('tabModeSurah').onclick = () => setMode('surah');
         document.getElementById('tabModeMadinah').onclick = () => setMode('madinah');
         document.getElementById('tabModeSplit').onclick = () => setMode('split');
-        document.getElementById('btnMadinahPrev').onclick = () => { if (currentPage > 1) openPage(currentPage - 1, 1); };
-        document.getElementById('btnMadinahNext').onclick = () => { if (currentPage < TOTAL_PAGES) openPage(currentPage + 1, -1); };
+
         document.getElementById('btnClearMadinahLocal').onclick = () => cleanupAll(true);
         document.getElementById('btnPickMadinahFiles').onclick = () => {
           const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
