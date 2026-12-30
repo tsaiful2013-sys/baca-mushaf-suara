@@ -75,11 +75,18 @@ self.addEventListener('fetch', (event) => {
       caches.open(MADINAH_PAGE_CACHE).then(async (cache) => {
         const cached = await cache.match(req);
         if (cached) return cached;
-        const res = await fetch(req);
-        if (res && res.ok) {
-          cache.put(req, res.clone()).catch(() => {});
+        try {
+          const res = await fetch(req);
+          if (res && res.ok) {
+            const ct = res.headers.get('content-type') || '';
+            if (ct.startsWith('image/') || ct === '') {
+              cache.put(req, res.clone()).catch(() => {});
+            }
+          }
+          return res;
+        } catch {
+          return new Response('', { status: 404, statusText: 'Not Found' });
         }
-        return res;
       })
     );
     return;

@@ -534,7 +534,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Baca-mushaf-suara · v2.30 + Madinah</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v1.4</div>
       </div>
 
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
@@ -577,7 +577,7 @@
     </div>
     <div class="hint" id="madinahSourceStatus">Sumber: Cek folder HP → Cache ±2 hal → Unduh otomatis</div>
     <div class="madinah-canvas-wrap">
-      <img id="madinahPageImg" alt="Lembaran Mushaf Madinah" />
+      <img id="madinahPageImg" alt="Lembaran Mushaf Madinah" loading="eager" decoding="async" />
     </div>
   </section>
   </div>
@@ -1081,7 +1081,6 @@
       if (num < 1 || num > 114) return;
       stopAudio();
       currentView = 'reader';
-      if (typeof BMS_MADINAH !== 'undefined' && activeMode === 'madinah') { document.getElementById('tabModeSurah')?.classList.add('active'); document.getElementById('tabModeMadinah')?.classList.remove('active'); }
       document.body.classList.add('in-reader');
       if (typeof syncHeaderPadding === 'function') setTimeout(syncHeaderPadding, 20);
       currentSurah = num;
@@ -2212,22 +2211,63 @@
           try { await ensurePageAvailable(p, true); } catch {}
         }
       }
+      function setMadinahNotice(text, canRetryPage = null) {
+        const wrap = document.getElementById('madinahSwipeWrap');
+        if (!wrap) return;
+        let box = document.getElementById('madinahNoticeBox');
+        if (!box) {
+          box = document.createElement('div');
+          box.id = 'madinahNoticeBox';
+          box.style.cssText = 'padding:18px 14px;text-align:center;color:var(--muted);font-size:13px;line-height:1.5;';
+          wrap.appendChild(box);
+        }
+        box.innerHTML = text + (canRetryPage ? `<div style="margin-top:10px;"><button type="button" class="gold" id="btnRetryMadinahPage">Muat Ulang Hal ${canRetryPage}</button></div>` : '');
+        const btn = document.getElementById('btnRetryMadinahPage');
+        if (btn && canRetryPage) btn.onclick = () => openPage(canRetryPage);
+      }
+      function clearMadinahNotice() {
+        const box = document.getElementById('madinahNoticeBox');
+        if (box) box.remove();
+      }
       async function openPage(page) {
         const p = Math.min(TOTAL_PAGES, Math.max(1, Number(page) || 1));
         currentPage = p;
-        const st = document.getElementById('madinahSourceStatus');
-        const inp = document.getElementById('madinahPageInput');
-        if (inp) inp.value = String(p);
-        if (st) st.textContent = `Memuat halaman ${p}/${TOTAL_PAGES}...`;
+        saveLastPage(p);
+        const img = document.getElementById('madinahPageImg');
+        const p3 = String(p).padStart(3, '0');
+        const mirrors = [
+          `https://android.quran.com/data/width_1024/page${p3}.png`,
+          `https://cdn.jsdelivr.net/gh/quran/quran.com-images@master/z/width_1024/page${p3}.png`,
+          `https://raw.githubusercontent.com/quran/quran.com-images/master/z/width_1024/page${p3}.png`,
+          `https://everyayah.com/data/QuranPages/page${p3}.png`
+        ];
+        if (img) {
+          img.style.display = 'block';
+          img.dataset.mirrorIdx = '0';
+          img.onload = () => {
+            clearMadinahNotice();
+          };
+          img.onerror = () => {
+            const idx = Number(img.dataset.mirrorIdx || '0') + 1;
+            if (idx < mirrors.length) {
+              img.dataset.mirrorIdx = String(idx);
+              img.src = mirrors[idx];
+            } else {
+              img.style.display = 'none';
+              setMadinahNotice(
+                `Lembaran halaman ${p} belum dapat dimuat dari jaringan. Pilih folder/file lokal di <b>Pengaturan → Sumber Lembaran Madinah</b> atau coba lagi.`,
+                p
+              );
+            }
+          };
+        }
         try {
           const res = await ensurePageAvailable(p, false);
-          const img = document.getElementById('madinahPageImg');
-          if (img) img.src = res.src;
-          if (st) st.textContent = `Hal ${p}/${TOTAL_PAGES} · ${res.label} (auto-prefetch ±2)`;
+          if (img && res && res.src) img.src = res.src;
           pruneWindow(p);
           prefetchNeighbors(p);
-        } catch (err) {
-          if (st) st.textContent = `Hal ${p}/${TOTAL_PAGES} · Gagal memuat (${err.message})`;
+        } catch {
+          if (img) img.src = mirrors[0];
         }
       }
       function cleanupAll(clearCache = false) {
@@ -2249,10 +2289,6 @@
         const mv = document.getElementById('madinahView');
         const fp = document.getElementById('frontpageView');
         const dock = document.getElementById('readerDock');
-        const stripEl = document.getElementById('surahStrip');
-        const jumpBtn = document.getElementById('btnJump');
-        const backBtn = document.getElementById('btnBackHome');
-
         document.getElementById('tabModeSurah').classList.toggle('active', mode === 'surah');
         document.getElementById('tabModeMadinah').classList.toggle('active', mode === 'madinah');
         document.getElementById('tabModeSplit').classList.toggle('active', mode === 'split');
@@ -2266,44 +2302,29 @@
             ws.classList.remove('hidden');
             rv.classList.remove('hidden');
             dock.classList.remove('hidden');
-            if (stripEl) stripEl.classList.remove('hidden');
-            if (jumpBtn) jumpBtn.classList.remove('hidden');
           } else {
             ws.classList.add('hidden');
             fp.classList.remove('hidden');
             dock.classList.add('hidden');
-            if (stripEl) stripEl.classList.add('hidden');
-            if (jumpBtn) jumpBtn.classList.add('hidden');
           }
         } else if (mode === 'madinah') {
           fp.classList.add('hidden');
           rv.classList.add('hidden');
           dock.classList.add('hidden');
-          if (stripEl) stripEl.classList.add('hidden');
-          if (jumpBtn) jumpBtn.classList.add('hidden');
-          if (backBtn) backBtn.classList.remove('hidden');
           ws.classList.remove('hidden', 'side-by-side');
           mv.classList.remove('hidden');
-          document.body.classList.add('in-reader');
-          openPage(getLastPage());
+          const startPage = SURAH_START_PAGE[(currentSurah || 1) - 1] || currentPage;
+          openPage(currentPage === 1 && currentSurah > 1 ? startPage : currentPage);
         } else {
           fp.classList.add('hidden');
           ws.classList.remove('hidden');
           ws.classList.add('side-by-side');
           rv.classList.remove('hidden');
           mv.classList.remove('hidden');
-          if (stripEl) stripEl.classList.remove('hidden');
-          if (jumpBtn) jumpBtn.classList.remove('hidden');
-          if (backBtn) backBtn.classList.remove('hidden');
-          document.body.classList.add('in-reader');
-          if (!currentAyahs || !currentAyahs.length) {
-            openSurah(currentSurah || 1, null, false);
-          } else {
-            dock.classList.remove('hidden');
-          }
-          openPage(getLastPage());
+          dock.classList.remove('hidden');
+          const startPage = SURAH_START_PAGE[(currentSurah || 1) - 1] || currentPage;
+          openPage(startPage);
         }
-        if (typeof syncHeaderPadding === 'function') setTimeout(syncHeaderPadding, 20);
       }
       async function init() {
         dirHandle = await loadHandle();
