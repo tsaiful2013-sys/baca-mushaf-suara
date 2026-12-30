@@ -11,260 +11,307 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600;700&family=Scheherazade+New:wght@400;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    @font-face {
-      font-family: 'KFGQPCV30';
-      src: url('./fonts/KFGQPC%20Hafs%20V30.ttf') format('truetype');
-      font-display: swap;
-    }
-    @font-face {
-      font-family: 'UthmanicVer18';
-      src: url('./fonts/UthmanicHafs1Ver18.woff2') format('woff2'),
-           url('./fonts/UthmanicHafs1Ver18.ttf') format('truetype');
-      font-display: swap;
-    }
+    @font-face { font-family: 'KFGQPCV30'; src: url('./fonts/KFGQPC%20Hafs%20V30.ttf') format('truetype'); font-display: swap; }
+    @font-face { font-family: 'UthmanicVer18'; src: url('./fonts/UthmanicHafs1Ver18.woff2') format('woff2'), url('./fonts/UthmanicHafs1Ver18.ttf') format('truetype'); font-display: swap; }
     :root {
-      --bg: #0e1311;
-      --card: #151c19;
-      --card-2: #1f2924;
-      --gold: #d4a843;
-      --gold-soft: rgba(212, 168, 67, 0.16);
-      --text: #f5f2e8;
-      --arabic-text: #fffdf6;
-      --muted: #a6b2ab;
-      --border: rgba(212, 168, 67, 0.25);
+      --bg: #0e1311; --card: #151c19; --card-2: #1f2924; --gold: #d4a843;
+      --gold-soft: rgba(212,168,67,0.16); --text: #f5f2e8; --arabic-text: #fffdf6;
+      --muted: #a6b2ab; --border: rgba(212,168,67,0.25);
       --arabic-font: 'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif;
-      --arabic-size: 30px;
-      --trans-size: 15px;
-      --wbw-size: 12px;
+      --arabic-size: 30px; --trans-size: 15px; --wbw-size: 12px;
     }
-    body[data-theme="light"] {
-      --bg: #f6f3ea; --card: #ffffff; --card-2: #efeae0;
-      --gold: #9a6b14; --gold-soft: rgba(154, 107, 20, 0.12);
-      --text: #1e1c18; --arabic-text: #14120e; --muted: #5f594d;
-      --border: rgba(154, 107, 20, 0.25);
-    }
-    body[data-theme="sepia"] {
-      --bg: #efe5d1; --card: #f8f1e3; --card-2: #e6dac3;
-      --gold: #8a5a12; --gold-soft: rgba(138, 90, 18, 0.14);
-      --text: #2a241b; --arabic-text: #1b160f; --muted: #6b5e4c;
-      --border: rgba(138, 90, 18, 0.25);
-    }
+    body[data-theme="oled"] { --bg: #000000; --card: #0c0c0c; --card-2: #171717; --gold: #e0b44c; --text: #f4f1ea; --arabic-text: #fff; --muted: #a69f8e; --border: rgba(224,180,76,0.25); }
+    body[data-theme="light"] { --bg: #f6f3ea; --card: #ffffff; --card-2: #efeae0; --gold: #9a6b14; --text: #1e1c18; --arabic-text: #14120e; --muted: #5f594d; --border: rgba(154,107,20,0.25); }
+    body[data-theme="sepia"] { --bg: #efe5d1; --card: #f8f1e3; --card-2: #e6dac3; --gold: #8a5a12; --text: #2a241b; --arabic-text: #1b160f; --muted: #6b5e4c; --border: rgba(138,90,18,0.25); }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; padding: 0; width: 100%; max-width: 100vw; overflow-x: clip; }
     body {
       background: var(--bg); color: var(--text);
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-      padding-top: 56px; padding-bottom: 122px;
+      padding-top: 46px; padding-bottom: 108px;
       transition: background 0.2s, color 0.2s;
     }
+    body.in-madinah { padding-top: 44px; padding-bottom: 0; background: #fdfaf2; }
     .hidden { display: none !important; }
+
+    /* HEADER KOMPAK 1 BARIS */
     header {
       position: fixed; top: 0; left: 0; right: 0; z-index: 40;
-      background: var(--bg); border-bottom: 1px solid var(--border);
-    }
-    .topbar {
+      height: 44px; background: var(--bg); border-bottom: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between;
-      gap: 6px; padding: 8px 10px;
+      padding: 0 8px; gap: 6px;
     }
-    .topbar-left { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
-    .title {
-      font-weight: 700; font-size: 14.5px; color: var(--gold);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    .hdr-left { display: flex; align-items: center; gap: 5px; min-width: 0; }
+    .mode-pill {
+      display: inline-flex; background: var(--card); border: 1px solid var(--border);
+      border-radius: 999px; padding: 2px; gap: 2px;
     }
-    .actions { display: flex; gap: 4px; align-items: center; flex: 0 0 auto; }
+    .mode-pill button {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 4px 10px; font-size: 11.5px; font-weight: 700; border-radius: 999px; cursor: pointer;
+    }
+    .mode-pill button.active { background: var(--gold); color: #14120d; }
+    body[data-theme="light"] .mode-pill button.active, body[data-theme="sepia"] .mode-pill button.active { color: #fff; }
     button {
       background: var(--card-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 6px 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+      border-radius: 9px; padding: 5px 8px; font-size: 11.5px; font-weight: 600; cursor: pointer;
     }
     button.gold { background: var(--gold); color: #14120d; border-color: var(--gold); }
     body[data-theme="light"] button.gold, body[data-theme="sepia"] button.gold { color: #fff; }
-    .mode-switch {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-      padding: 0 10px 8px;
-    }
-    .mode-switch button { padding: 7px 6px; border-radius: 999px; font-size: 12px; }
-    .mode-switch button.active { background: var(--gold); color: #14120d; border-color: var(--gold); }
-    .frontpage, main { max-width: 780px; margin: 0 auto; padding: 12px; }
-    .hero-ornament {
-      text-align: center; background: var(--card); border: 1px solid var(--gold);
-      border-radius: 16px; padding: 14px 12px; margin-bottom: 10px;
-    }
-    .hero-ar { font-family: var(--arabic-font); font-size: 26px; color: var(--gold); direction: rtl; }
-    .hint { font-size: 12px; color: var(--muted); }
+    .icon-btn { padding: 4px 8px; font-size: 13px; border-radius: 8px; }
+
+    .frontpage, main#readerView { max-width: 780px; margin: 0 auto; padding: 10px 12px; }
     .search-box {
-      width: 100%; padding: 9px 12px; border-radius: 12px;
-      border: 1px solid var(--border); background: var(--card); color: var(--text);
-      font-size: 14px; margin-bottom: 10px;
+      width: 100%; padding: 8px 12px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 13.5px; margin-bottom: 8px;
     }
     .surah-list { display: flex; flex-direction: column; gap: 4px; }
     .surah-row {
       width: 100%; display: flex; align-items: center; justify-content: space-between;
-      padding: 9px 11px; border-radius: 10px; background: var(--card); border: 1px solid var(--border);
+      padding: 8px 11px; border-radius: 10px; background: var(--card); border: 1px solid var(--border);
     }
     .surah-num-inline { color: var(--gold); font-weight: 700; margin-right: 6px; }
     .surah-ar-inline { font-family: var(--arabic-font); color: var(--gold); font-size: 19px; direction: rtl; }
-    .ayah-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 15px 14px; margin-bottom: 12px; cursor: pointer;
-    }
-    .ayah-card.playing { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
-    .arabic {
-      font-family: var(--arabic-font); font-size: var(--arabic-size); line-height: 2.15;
-      text-align: right; direction: rtl; color: var(--arabic-text); margin-bottom: 10px;
-    }
-    .bism-waqaf { color: var(--gold); margin: 0 6px; }
-    .translation { font-size: var(--trans-size); line-height: 1.6; margin-bottom: 10px; }
+    .ayah-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 13px 12px; margin-bottom: 10px; }
+    .arabic { font-family: var(--arabic-font); font-size: var(--arabic-size); line-height: 2.1; text-align: right; direction: rtl; color: var(--arabic-text); margin-bottom: 8px; }
+    .translation { font-size: var(--trans-size); line-height: 1.55; }
+    .hint { font-size: 11.5px; color: var(--muted); }
 
-    /* MODE MUSHAF MADINAH */
-    .madinah-toolbar {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 6px; background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 8px 10px; margin-bottom: 10px;
+    /* MODE MUSHAF MADINAH: FULL-BLEED TANPA MARGIN */
+    #madinahView { width: 100%; max-width: 100vw; margin: 0; padding: 0; }
+    .madinah-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 4px; padding: 4px 6px; background: var(--bg); border-bottom: 1px solid var(--border);
+    }
+    .madinah-bar button { padding: 4px 7px; font-size: 11px; border-radius: 7px; }
+    .madinah-bar input {
+      width: 50px; padding: 4px; font-size: 12px; text-align: center;
+      border-radius: 7px; border: 1px solid var(--border); background: var(--card); color: var(--text);
     }
     .madinah-page-wrap {
-      background: #fdfaf2; border: 1px solid var(--gold); border-radius: 14px;
-      padding: 8px; text-align: center; min-height: 62vh;
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      touch-action: pan-y;
+      width: 100%; margin: 0; padding: 0; background: #fdfaf2;
+      display: flex; align-items: flex-start; justify-content: center;
+      min-height: calc(100vh - 82px); overflow: hidden; touch-action: pan-y;
     }
     .madinah-page-wrap img {
-      max-width: 100%; height: auto; border-radius: 8px; display: block;
+      width: 100%; height: auto; display: block; margin: 0; padding: 0;
+      object-fit: contain;
     }
-    .madinah-status {
-      padding: 18px 12px; color: #3a342a; font-size: 13px; line-height: 1.5;
-    }
+    .madinah-status { padding: 24px 14px; color: #3a342a; font-size: 13px; text-align: center; line-height: 1.5; }
+
+    /* DOCK AUDIO */
     .dock {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
       background: var(--bg); border-top: 1px solid var(--border);
-      padding: 7px 10px; display: grid; gap: 6px;
+      padding: 6px 8px; display: grid; gap: 5px;
     }
     .dock-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .dock-status { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .dock-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-    .dock-btns button { font-size: 10.5px; padding: 6px 4px; }
-    .modal {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
-      display: none; align-items: flex-end; z-index: 60;
-    }
+    .dock-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .dock-btns button { font-size: 10.5px; padding: 6px 3px; }
+
+    /* MODAL PENGATURAN LENGKAP */
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: flex-end; z-index: 60; }
     .modal.open { display: flex; }
     .modal-panel {
-      width: 100%; max-height: 86vh; overflow-y: auto; background: var(--card);
+      width: 100%; max-height: 88vh; overflow-y: auto; background: var(--card);
       border-top-left-radius: 18px; border-top-right-radius: 18px;
-      border: 1px solid var(--border); padding: 14px; display: grid; gap: 10px;
+      border: 1px solid var(--border); padding: 12px; display: grid; gap: 9px;
     }
-    input[type="number"], input[type="text"], select {
-      width: 100%; padding: 8px 10px; border-radius: 10px;
-      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px;
+    .modal-head {
+      position: sticky; top: -12px; background: var(--card); z-index: 2;
+      margin: -12px -12px 2px; padding: 10px 12px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
     }
+    .section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold); font-weight: 700; margin-top: 4px; }
+    .setting-row { display: grid; gap: 3px; font-size: 12px; }
+    .setting-head { display: flex; justify-content: space-between; color: var(--muted); }
+    select, input[type="text"], input[type="number"] {
+      width: 100%; padding: 7px 9px; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 12.5px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--gold); }
   </style>
 </head>
 <body data-theme="dark">
-  <header id="appHeader">
-    <div class="topbar">
-      <div class="topbar-left">
-        <button id="btnBackHome" class="hidden">← Depan</button>
-        <div class="title" id="headerTitle">Baca Mushaf Madinah</div>
-      </div>
-      <div class="actions">
-        <button id="btnSettings">Pengaturan</button>
+  <header>
+    <div class="hdr-left">
+      <button id="btnBackHome" class="icon-btn hidden" title="Kembali">←</button>
+      <div class="mode-pill">
+        <button id="tabSurahMode" class="active">Surah</button>
+        <button id="tabMadinahMode">Madinah</button>
       </div>
     </div>
-    <div class="mode-switch">
-      <button id="tabSurahMode" class="active">📖 Quran per Surah</button>
-      <button id="tabMadinahMode">🕌 Mushaf Madinah (604 Hal)</button>
-    </div>
+    <button id="btnSettings" class="icon-btn" title="Pengaturan">⚙ Pengaturan</button>
   </header>
 
-  <!-- FRONTPAGE SURAH -->
   <section class="frontpage" id="frontpageView">
-    <div class="hero-ornament">
-      <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
-      <div style="font-weight:700;font-size:15px;margin-top:4px;">BACA MUSHAF MADINAH</div>
-      <div class="hint" style="margin-top:3px;">Versi v1.0.0 · Isolasi Penuh dari Baca_quran_ai</div>
-    </div>
     <input type="search" class="search-box" id="searchSurah" placeholder="Cari nomor atau nama surah..." />
     <div class="surah-list" id="surahGrid"></div>
   </section>
 
-  <!-- READER SURAH -->
   <main id="readerView" class="hidden">
-    <div id="surahHead" style="text-align:center;margin-bottom:12px;">
-      <div id="surahTitle" style="font-weight:700;font-size:18px;color:var(--gold);"></div>
-      <div class="hint" id="surahMeta">Geser kanan = surah berikut · Geser kiri = surah sebelum</div>
+    <div style="text-align:center;margin-bottom:10px;">
+      <div id="surahTitle" style="font-weight:700;font-size:17px;color:var(--gold);"></div>
+      <div class="hint">Geser kanan = berikut · Geser kiri = sebelum</div>
     </div>
     <div id="ayahList"></div>
   </main>
 
-  <!-- MODE MUSHAF MADINAH (PER HALAMAN) -->
   <main id="madinahView" class="hidden">
-    <div class="madinah-toolbar">
-      <div style="display:flex;align-items:center;gap:6px;">
+    <div class="madinah-bar">
+      <div style="display:flex;align-items:center;gap:4px;">
         <button id="btnPrevPage">‹</button>
-        <input type="number" id="inputPageNum" min="1" max="604" value="1" style="width:68px;text-align:center;padding:6px;" />
-        <span class="hint">/ 604</span>
+        <input type="number" id="inputPageNum" min="1" max="604" value="1" />
         <button id="btnNextPage">›</button>
       </div>
-      <div style="display:flex;gap:5px;flex-wrap:wrap;">
-        <button id="btnPickDir" title="Pilih folder lokal di HP">📁 Folder HP</button>
-        <button id="btnDlNearby" class="gold" title="Unduh halaman aktif + 1-2 sebelum & sesudah">⬇ ±2 Hal</button>
-        <button id="btnDlAllPages" title="Unduh semua 604 halaman">⬇ Semua</button>
+      <div style="display:flex;gap:4px;">
+        <button id="btnPickDir">📁 Folder</button>
+        <button id="btnDlNearby" class="gold">⬇ ±2</button>
+        <button id="btnDlAllPages">⬇ Semua</button>
       </div>
     </div>
-    <div id="madinahDirInfo" class="hint" style="margin-bottom:8px;">Sumber: Otomatis (Folder HP → Cache/IndexedDB → Repo ./pages/ → Server)</div>
-    <div id="madinahProgressWrap" class="hidden" style="margin-bottom:8px;">
-      <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--gold);margin-bottom:4px;">
+    <div id="madinahProgressWrap" class="hidden" style="padding:4px 8px;background:var(--bg);">
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--gold);">
         <span id="madinahProgressText">Mengunduh...</span>
         <span id="madinahProgressPct">0%</span>
       </div>
-      <div style="width:100%;height:7px;background:var(--card);border:1px solid var(--border);border-radius:999px;overflow:hidden;">
+      <div style="width:100%;height:5px;background:var(--card);border-radius:999px;overflow:hidden;margin-top:2px;">
         <div id="madinahProgressBar" style="height:100%;width:0%;background:var(--gold);"></div>
       </div>
     </div>
     <div class="madinah-page-wrap" id="madinahSwipeArea">
-      <img id="madinahImg" class="hidden" alt="Halaman Mushaf Madinah" />
-      <div id="madinahStatus" class="madinah-status">Memuat halaman 1...</div>
+      <img id="madinahImg" class="hidden" alt="Mushaf Madinah" />
+      <div id="madinahStatus" class="madinah-status">Memuat...</div>
     </div>
   </main>
 
-  <!-- DOCK AUDIO (SURAH MODE) -->
   <div class="dock hidden" id="readerDock">
     <div class="dock-top">
       <span class="dock-status" id="voiceMode">Audio: Siap</span>
-      <div style="display:flex;gap:5px;">
+      <div style="display:flex;gap:4px;">
         <button id="btnPlayPause" class="gold">Play</button>
         <button id="btnStopOnly">Stop</button>
       </div>
     </div>
     <div class="dock-btns">
-      <button class="mode-btn gold" id="btnQariCont" data-mode="qariCont">Qari Kontinyu</button>
-      <button class="mode-btn" id="btnBothOne" data-mode="bothOne">Qari+Terj. (1)</button>
-      <button class="mode-btn" id="btnBothCont" data-mode="bothCont">Qari+Terj. (K)</button>
-      <button class="mode-btn" id="btnTransCont" data-mode="transCont">Terjemah (K)</button>
+      <button class="mode-btn gold" data-mode="qariCont">Qari Kontinyu</button>
+      <button class="mode-btn" data-mode="bothOne">Qari+Terj. (1)</button>
+      <button class="mode-btn" data-mode="bothCont">Qari+Terj. (K)</button>
+      <button class="mode-btn" data-mode="transCont">Terjemah (K)</button>
     </div>
   </div>
 
-  <!-- MODAL PENGATURAN -->
+  <!-- MODAL PENGATURAN LENGKAP (v2.29 + MUSHAF MADINAH) -->
   <div class="modal" id="settingsModal">
     <div class="modal-panel">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <strong style="color:var(--gold);">Pengaturan Baca Mushaf Madinah</strong>
-        <button id="closeSettings" class="gold">Tutup</button>
+      <div class="modal-head">
+        <strong style="color:var(--gold);">Pengaturan</strong>
+        <div style="display:flex;gap:6px;">
+          <button type="button" id="btnResetSettings">Default</button>
+          <button type="button" id="closeSettings" class="gold">Simpan</button>
+        </div>
       </div>
-      <div>
-        <div class="hint" style="margin-bottom:4px;">Tema Tampilan</div>
+
+      <div class="section-label">Tema & Font</div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Tema Warna</span></div>
         <select id="optTheme">
-          <option value="dark">Emas Gelap (Hijau Tua)</option>
+          <option value="dark">Emas Gelap (Default)</option>
+          <option value="oled">Hitam OLED</option>
           <option value="light">Terang (Kertas Mushaf)</option>
           <option value="sepia">Sepia Lembut</option>
         </select>
       </div>
-      <div>
-        <div class="hint" style="margin-bottom:4px;">Template URL Download Lembaran Madinah (gunakan <code>{page3}</code> = 001..604)</div>
-        <input type="text" id="optPageUrlTpl" placeholder="./pages/page-{page3}.webp" />
-        <div class="hint" style="margin-top:4px;">Fallback otomatis jika file tidak ditemukan di folder HP atau repo.</div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Font Arab</span></div>
+        <select id="optArabicFont">
+          <option value="'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif">KFGQPC Hafs V30 (Saudi)</option>
+          <option value="'UthmanicVer18', 'Noto Naskh Arabic', serif">UthmanicHafs1 Ver18</option>
+          <option value="'Noto Naskh Arabic', serif">Noto Naskh Arabic</option>
+          <option value="'Scheherazade New', serif">Scheherazade New</option>
+          <option value="'Amiri', serif">Amiri</option>
+        </select>
       </div>
-      <div style="display:flex;gap:8px;justify-content:flex-end;">
-        <button id="btnClearPagesDb">Bersihkan Cache Gambar</button>
+      <div class="setting-row">
+        <div class="setting-head"><span>Ukuran Ayat Arab</span><span id="valArabicSize">30px</span></div>
+        <input type="range" id="optArabicSize" min="22" max="48" step="1" />
+      </div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Ukuran Terjemahan</span><span id="valTransSize">15px</span></div>
+        <input type="range" id="optTransSize" min="12" max="24" step="1" />
+      </div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Arti Perkata (Word-by-Word)</span></div>
+        <select id="optWordByWord">
+          <option value="off">Mati (Default)</option>
+          <option value="on">Aktif</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Ukuran Arti Perkata</span><span id="valWbwSize">12px</span></div>
+        <input type="range" id="optWbwSize" min="9" max="20" step="1" />
+      </div>
+
+      <div class="section-label">Qari & Volume</div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Pilih Qari</span></div>
+        <select id="optQari">
+          <option value="Alafasy_128kbps">Mishary Rashid Alafasy</option>
+          <option value="Abdurrahmaan_As-Sudais_192kbps">Abdul Rahman As-Sudais</option>
+          <option value="Abu_Bakr_Ash-Shaatree_128kbps">Abu Bakr Ash-Shatri</option>
+          <option value="Hudhaify_128kbps">Ali Al-Hudhaify</option>
+          <option value="Minshawy_Murattal_128kbps">Mohamed Siddiq El-Minshawi</option>
+          <option value="Maher_AlMuaiqly_128kbps">Maher Al-Muaiqly</option>
+          <option value="Ghamadi_40kbps">Sa'ad Al-Ghamdi</option>
+          <option value="Hani_Rifai_192kbps">Hani Ar-Rifai</option>
+          <option value="Yasser_Ad-Dussary_128kbps">Yasser Ad-Dosari</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Volume Qari Arab</span><span id="valQariVol">100%</span></div>
+        <input type="range" id="optQariVol" min="0" max="1" step="0.05" />
+      </div>
+
+      <div class="section-label">Terjemahan, Volume & Reverb</div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Model Suara TTS</span></div>
+        <select id="optVoice"><option value="auto">Otomatis (Prioritas Indonesia)</option></select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Volume Terjemahan</span><span id="valTransVol">100%</span></div>
+        <input type="range" id="optTransVol" min="0" max="1" step="0.05" />
+      </div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Efek Reverb Terjemah</span></div>
+        <select id="optReverbPreset">
+          <option value="off">Mati (Kering)</option>
+          <option value="room">Ruang Kecil</option>
+          <option value="hall">Aula / Masjid</option>
+          <option value="cathedral">Gema Luas</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Kekuatan Reverb</span><span id="valReverbMix">25%</span></div>
+        <input type="range" id="optReverbMix" min="0" max="0.85" step="0.05" />
+      </div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Kecepatan Baca</span><span id="valRate">1.00x</span></div>
+        <input type="range" id="optRate" min="0.6" max="1.6" step="0.05" />
+      </div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Pitch (Tinggi Suara)</span><span id="valPitch">1.00</span></div>
+        <input type="range" id="optPitch" min="0.7" max="1.4" step="0.05" />
+      </div>
+
+      <div class="section-label">Mushaf Madinah (Penyimpanan Gambar)</div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Template URL Download ({page3} = 001..604)</span></div>
+        <input type="text" id="optPageUrlTpl" placeholder="./pages/page-{page3}.webp" />
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+        <span class="hint">Hapus cache gambar di browser (tidak menghapus Folder HP).</span>
+        <button type="button" id="btnClearPagesDb">Bersihkan Cache</button>
       </div>
     </div>
   </div>
@@ -273,12 +320,7 @@
   <audio id="fallbackAudio" preload="none" crossorigin="anonymous"></audio>
 
   <script>
-    // =========================================================================
-    // ISOLASI PENUH DARI Baca_quran_ai (SEMUA KEY MEMAKAI PREFIX bmm_)
-    // =========================================================================
-    const BMM_KEY_SETTINGS = 'bmm_settings_v1';
-    const BMM_KEY_LAST_READ = 'bmm_last_read_v1';
-    const BMM_KEY_PLAY_POS = 'bmm_play_pos_v1';
+    const BMM_KEY_SETTINGS = 'bmm_settings_v2';
     const BMM_KEY_LAST_PAGE = 'bmm_madinah_last_page_v1';
     const BMM_SURAH_CACHE = (n) => `bmm_surah_v1_${n}`;
     const BMM_IDB_NAME = 'bmm_madinah_db_v1';
@@ -287,7 +329,11 @@
 
     const DEFAULT_SETTINGS = {
       theme: 'dark',
-      qari: 'Alafasy_128kbps',
+      font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
+      ar: 30, tr: 15, qari: 'Alafasy_128kbps',
+      qariVol: 1.0, transVol: 1.0,
+      reverbPreset: 'room', reverbMix: 0.25, wordByWord: 'off', wbwSize: 12,
+      voiceURI: 'auto', rate: 1.0, pitch: 1.0,
       pageUrlTpl: './pages/page-{page3}.webp',
       remoteFallbackTpl: 'https://raw.githubusercontent.com/GovarJabbar/Quran-PNG/master/{page3}.png'
     };
@@ -307,175 +353,132 @@
     ];
 
     function pad3(n) { return String(n).padStart(3, '0'); }
-    function saveSettings() {
-      try { localStorage.setItem(BMM_KEY_SETTINGS, JSON.stringify(settings)); } catch {}
+
+    function applySettings() {
       document.body.dataset.theme = settings.theme || 'dark';
+      document.documentElement.style.setProperty('--arabic-font', settings.font);
+      document.documentElement.style.setProperty('--arabic-size', settings.ar + 'px');
+      document.documentElement.style.setProperty('--trans-size', settings.tr + 'px');
+      document.documentElement.style.setProperty('--wbw-size', (settings.wbwSize || 12) + 'px');
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setVal('optTheme', settings.theme); setVal('optArabicFont', settings.font);
+      setVal('optArabicSize', settings.ar); setTxt('valArabicSize', settings.ar + 'px');
+      setVal('optTransSize', settings.tr); setTxt('valTransSize', settings.tr + 'px');
+      setVal('optWordByWord', settings.wordByWord || 'off');
+      setVal('optWbwSize', settings.wbwSize || 12); setTxt('valWbwSize', (settings.wbwSize || 12) + 'px');
+      setVal('optQari', settings.qari);
+      setVal('optQariVol', settings.qariVol); setTxt('valQariVol', Math.round(settings.qariVol * 100) + '%');
+      setVal('optTransVol', settings.transVol); setTxt('valTransVol', Math.round(settings.transVol * 100) + '%');
+      setVal('optReverbPreset', settings.reverbPreset);
+      setVal('optReverbMix', settings.reverbMix); setTxt('valReverbMix', Math.round(settings.reverbMix * 100) + '%');
+      setVal('optRate', settings.rate); setTxt('valRate', Number(settings.rate).toFixed(2) + 'x');
+      setVal('optPitch', settings.pitch); setTxt('valPitch', Number(settings.pitch).toFixed(2));
+      setVal('optPageUrlTpl', settings.pageUrlTpl);
+      try { localStorage.setItem(BMM_KEY_SETTINGS, JSON.stringify(settings)); } catch {}
     }
 
-    // =========================================================================
-    // INDEXEDDB UNTUK LEMBARAN MUSHAF MADINAH & DIRECTORY HANDLE HP
-    // =========================================================================
     function openBmmDb() {
       return new Promise((resolve, reject) => {
         const req = indexedDB.open(BMM_IDB_NAME, 1);
         req.onupgradeneeded = (e) => {
           const db = e.target.result;
-          if (!db.objectStoreNames.contains(BMM_IDB_STORE_PAGES)) {
-            db.createObjectStore(BMM_IDB_STORE_PAGES);
-          }
-          if (!db.objectStoreNames.contains(BMM_IDB_STORE_HANDLES)) {
-            db.createObjectStore(BMM_IDB_STORE_HANDLES);
-          }
+          if (!db.objectStoreNames.contains(BMM_IDB_STORE_PAGES)) db.createObjectStore(BMM_IDB_STORE_PAGES);
+          if (!db.objectStoreNames.contains(BMM_IDB_STORE_HANDLES)) db.createObjectStore(BMM_IDB_STORE_HANDLES);
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
     }
-
     async function idbGet(store, key) {
       const db = await openBmmDb();
-      return new Promise((res, rej) => {
-        const tx = db.transaction(store, 'readonly');
-        const r = tx.objectStore(store).get(key);
-        r.onsuccess = () => res(r.result || null);
-        r.onerror = () => rej(r.error);
-      });
+      return new Promise((res, rej) => { const r = db.transaction(store, 'readonly').objectStore(store).get(key); r.onsuccess = () => res(r.result || null); r.onerror = () => rej(r.error); });
     }
     async function idbPut(store, key, val) {
       const db = await openBmmDb();
-      return new Promise((res, rej) => {
-        const tx = db.transaction(store, 'readwrite');
-        tx.objectStore(store).put(val, key);
-        tx.oncomplete = () => res(true);
-        tx.onerror = () => rej(tx.error);
-      });
+      return new Promise((res, rej) => { const tx = db.transaction(store, 'readwrite'); tx.objectStore(store).put(val, key); tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); });
     }
     async function idbClear(store) {
       const db = await openBmmDb();
-      return new Promise((res, rej) => {
-        const tx = db.transaction(store, 'readwrite');
-        tx.objectStore(store).clear();
-        tx.oncomplete = () => res(true);
-        tx.onerror = () => rej(tx.error);
-      });
+      return new Promise((res, rej) => { const tx = db.transaction(store, 'readwrite'); tx.objectStore(store).clear(); tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); });
     }
 
-    // =========================================================================
-    // LOGIKA MODE MUSHAF MADINAH (FOLDER HP + DOWNLOAD ±2 HAL / SEMUA)
-    // =========================================================================
     let currentPage = Math.min(604, Math.max(1, Number(localStorage.getItem(BMM_KEY_LAST_PAGE) || 1)));
-    let dirHandle = null;
-    let currentObjUrl = null;
-    let isDownloadingPages = false;
-
-    const candidateFilenames = (pageNum) => {
-      const p3 = pad3(pageNum);
-      return [
-        `page-${p3}.webp`, `page-${p3}.jpg`, `page-${p3}.png`,
-        `${p3}.webp`, `${p3}.jpg`, `${p3}.png`,
-        `page_${p3}.png`, `page_${p3}.jpg`
-      ];
+    let dirHandle = null, currentObjUrl = null, isDownloadingPages = false;
+    const candidateFilenames = (p) => {
+      const p3 = pad3(p);
+      return [`page-${p3}.webp`, `page-${p3}.jpg`, `page-${p3}.png`, `${p3}.webp`, `${p3}.jpg`, `${p3}.png`];
     };
 
     async function pickLocalDirectory() {
       if (!('showDirectoryPicker' in window)) {
-        alert('Browser ini belum mendukung File System Access API (showDirectoryPicker). Anda tetap bisa pakai penyimpanan otomatis IndexedDB.');
+        alert('Browser ini belum mendukung pemilihan folder lokal. Gunakan cache otomatis IndexedDB.');
         return;
       }
       try {
         dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
         await idbPut(BMM_IDB_STORE_HANDLES, 'madinahDir', dirHandle);
-        document.getElementById('madinahDirInfo').textContent = `Folder HP aktif: ${dirHandle.name} (Baca & Simpan)`;
         loadMadinahPage(currentPage);
-      } catch (e) {
-        if (e.name !== 'AbortError') alert('Gagal membuka folder: ' + e.message);
-      }
+      } catch {}
     }
-
     async function getBlobFromDir(pageNum) {
       if (!dirHandle) return null;
       try {
-        const perm = await dirHandle.queryPermission({ mode: 'read' });
-        if (perm !== 'granted') return null;
+        if ((await dirHandle.queryPermission({ mode: 'read' })) !== 'granted') return null;
         for (const name of candidateFilenames(pageNum)) {
           try {
-            const fh = await dirHandle.getFileHandle(name);
-            const file = await fh.getFile();
+            const file = await (await dirHandle.getFileHandle(name)).getFile();
             if (file && file.size > 0) return file;
           } catch {}
         }
       } catch {}
       return null;
     }
-
     async function saveBlobToDir(pageNum, blob) {
       if (!dirHandle) return false;
       try {
-        const perm = await dirHandle.queryPermission({ mode: 'readwrite' });
-        if (perm !== 'granted') return false;
+        if ((await dirHandle.queryPermission({ mode: 'readwrite' })) !== 'granted') return false;
         const ext = blob.type.includes('webp') ? 'webp' : blob.type.includes('jpeg') ? 'jpg' : 'png';
         const fh = await dirHandle.getFileHandle(`page-${pad3(pageNum)}.${ext}`, { create: true });
-        const writable = await fh.createWritable();
-        await writable.write(blob);
-        await writable.close();
+        const w = await fh.createWritable(); await w.write(blob); await w.close();
         return true;
-      } catch {
-        return false;
-      }
+      } catch { return false; }
     }
-
     async function fetchPageBlob(pageNum) {
       const p3 = pad3(pageNum);
-      const urls = [
-        (settings.pageUrlTpl || DEFAULT_SETTINGS.pageUrlTpl).replace('{page3}', p3),
-        (settings.remoteFallbackTpl || DEFAULT_SETTINGS.remoteFallbackTpl).replace('{page3}', p3)
-      ];
+      const urls = [(settings.pageUrlTpl || DEFAULT_SETTINGS.pageUrlTpl).replace('{page3}', p3), DEFAULT_SETTINGS.remoteFallbackTpl.replace('{page3}', p3)];
       for (const u of urls) {
         try {
           const r = await fetch(u);
-          if (r.ok) {
-            const blob = await r.blob();
-            if (blob && blob.size > 1000) return blob;
-          }
+          if (r.ok) { const b = await r.blob(); if (b && b.size > 1000) return b; }
         } catch {}
       }
       throw new Error('Gagal mengunduh halaman ' + pageNum);
     }
-
     async function ensurePageStored(pageNum) {
-      const local = await getBlobFromDir(pageNum);
-      if (local) return { blob: local, source: 'Folder HP' };
-      const cached = await idbGet(BMM_IDB_STORE_PAGES, pageNum);
-      if (cached) return { blob: cached, source: 'Cache Lokal (IndexedDB)' };
+      const local = await getBlobFromDir(pageNum); if (local) return local;
+      const cached = await idbGet(BMM_IDB_STORE_PAGES, pageNum); if (cached) return cached;
       const blob = await fetchPageBlob(pageNum);
-      const savedToDir = await saveBlobToDir(pageNum, blob);
+      await saveBlobToDir(pageNum, blob);
       await idbPut(BMM_IDB_STORE_PAGES, pageNum, blob);
-      return { blob, source: savedToDir ? 'Diunduh → Folder HP & Cache' : 'Diunduh → Cache Lokal' };
+      return blob;
     }
-
     async function loadMadinahPage(pageNum) {
       currentPage = Math.min(604, Math.max(1, Number(pageNum) || 1));
       localStorage.setItem(BMM_KEY_LAST_PAGE, String(currentPage));
       document.getElementById('inputPageNum').value = currentPage;
       const img = document.getElementById('madinahImg');
       const status = document.getElementById('madinahStatus');
-      img.classList.add('hidden');
-      status.classList.remove('hidden');
-      status.textContent = `Memuat halaman ${currentPage}...`;
-
+      img.classList.add('hidden'); status.classList.remove('hidden'); status.textContent = 'Memuat...';
       try {
-        const res = await ensurePageStored(currentPage);
+        const blob = await ensurePageStored(currentPage);
         if (currentObjUrl) URL.revokeObjectURL(currentObjUrl);
-        currentObjUrl = URL.createObjectURL(res.blob);
-        img.src = currentObjUrl;
-        img.classList.remove('hidden');
-        status.classList.add('hidden');
-        document.getElementById('madinahDirInfo').textContent = `Halaman ${currentPage}/604 · Sumber: ${res.source}`;
-      } catch (e) {
-        status.innerHTML = `Halaman ${currentPage} belum tersedia offline.<br/>Pastikan koneksi aktif atau pilih <b>Folder HP</b> yang berisi file <code>page-${pad3(currentPage)}.webp</code>.`;
+        currentObjUrl = URL.createObjectURL(blob);
+        img.src = currentObjUrl; img.classList.remove('hidden'); status.classList.add('hidden');
+      } catch {
+        status.innerHTML = `Halaman ${currentPage} belum tersedia offline.<br/>Cek koneksi atau pilih <b>Folder</b> HP.`;
       }
     }
-
     async function downloadPagesRange(pages) {
       if (isDownloadingPages || !pages.length) return;
       isDownloadingPages = true;
@@ -484,27 +487,21 @@
       const pct = document.getElementById('madinahProgressPct');
       const bar = document.getElementById('madinahProgressBar');
       wrap.classList.remove('hidden');
-      let done = 0, fail = 0;
+      let done = 0;
       for (const p of pages) {
-        txt.textContent = `Menyimpan hal. ${p} (${done + 1}/${pages.length})...`;
-        try { await ensurePageStored(p); } catch { fail++; }
+        txt.textContent = `Unduh ${p} (${done + 1}/${pages.length})`;
+        try { await ensurePageStored(p); } catch {}
         done++;
-        const percent = Math.round((done / pages.length) * 100);
-        pct.textContent = `${percent}%`;
-        bar.style.width = `${percent}%`;
+        const pr = Math.round((done / pages.length) * 100);
+        pct.textContent = pr + '%'; bar.style.width = pr + '%';
       }
       isDownloadingPages = false;
-      txt.textContent = fail === 0 ? `Selesai! ${done} halaman siap offline.` : `Selesai (${fail} gagal).`;
-      setTimeout(() => wrap.classList.add('hidden'), 1800);
+      setTimeout(() => wrap.classList.add('hidden'), 1200);
     }
 
-    // Swipe di Mode Mushaf Madinah (kanan = hal. berikut, kiri = hal. sebelum)
     let mTouchX = 0, mTouchY = 0;
     const mArea = document.getElementById('madinahSwipeArea');
-    mArea.addEventListener('touchstart', (e) => {
-      mTouchX = e.changedTouches[0].clientX;
-      mTouchY = e.changedTouches[0].clientY;
-    }, { passive: true });
+    mArea.addEventListener('touchstart', (e) => { mTouchX = e.changedTouches[0].clientX; mTouchY = e.changedTouches[0].clientY; }, { passive: true });
     mArea.addEventListener('touchend', (e) => {
       const dx = e.changedTouches[0].clientX - mTouchX;
       const dy = e.changedTouches[0].clientY - mTouchY;
@@ -514,18 +511,16 @@
       }
     }, { passive: true });
 
-    // =========================================================================
-    // NAVIGASI TAB & MODE SURAH (RINGKAS)
-    // =========================================================================
     function switchMode(mode) {
-      const isMadinah = mode === 'madinah';
-      document.getElementById('tabSurahMode').classList.toggle('active', !isMadinah);
-      document.getElementById('tabMadinahMode').classList.toggle('active', isMadinah);
-      document.getElementById('frontpageView').classList.toggle('hidden', isMadinah);
+      const isM = mode === 'madinah';
+      document.body.classList.toggle('in-madinah', isM);
+      document.getElementById('tabSurahMode').classList.toggle('active', !isM);
+      document.getElementById('tabMadinahMode').classList.toggle('active', isM);
+      document.getElementById('frontpageView').classList.toggle('hidden', isM);
       document.getElementById('readerView').classList.add('hidden');
       document.getElementById('readerDock').classList.add('hidden');
-      document.getElementById('madinahView').classList.toggle('hidden', !isMadinah);
-      if (isMadinah) loadMadinahPage(currentPage);
+      document.getElementById('madinahView').classList.toggle('hidden', !isM);
+      if (isM) loadMadinahPage(currentPage);
     }
 
     function renderSurahGrid(q = '') {
@@ -535,10 +530,8 @@
         <button class="surah-row" onclick="openSurah(${n})">
           <span><span class="surah-num-inline">${n}.</span><strong>${name}</strong> <span class="hint">(${count})</span></span>
           <span class="surah-ar-inline">${ar}</span>
-        </button>
-      `).join('');
+        </button>`).join('');
     }
-
     async function openSurah(num) {
       document.getElementById('frontpageView').classList.add('hidden');
       document.getElementById('readerView').classList.remove('hidden');
@@ -554,76 +547,48 @@
         if (!ayahs) {
           const r = await fetch(`https://api.alquran.cloud/v1/surah/${num}/editions/quran-uthmani,id.indonesian`);
           const j = await r.json();
-          const arList = j.data?.[0]?.ayahs || [];
-          const trList = j.data?.[1]?.ayahs || [];
+          const arList = j.data?.[0]?.ayahs || [], trList = j.data?.[1]?.ayahs || [];
           ayahs = arList.map((a, i) => ({ num: a.numberInSurah, ar: a.text, tr: trList[i]?.text || '' }));
           localStorage.setItem(BMM_SURAH_CACHE(num), JSON.stringify(ayahs));
         }
-        listEl.innerHTML = ayahs.map(a => `
-          <article class="ayah-card">
-            <div class="hint" style="margin-bottom:6px;">Ayat ${a.num}</div>
-            <div class="arabic">${a.ar}</div>
-            <div class="translation">${a.tr}</div>
-          </article>
-        `).join('');
-      } catch (e) {
-        listEl.innerHTML = `<div class="hint">Gagal memuat surah (${e.message}).</div>`;
-      }
+        listEl.innerHTML = ayahs.map(a => `<article class="ayah-card"><div class="hint" style="margin-bottom:4px;">Ayat ${a.num}</div><div class="arabic">${a.ar}</div><div class="translation">${a.tr}</div></article>`).join('');
+      } catch (e) { listEl.innerHTML = `<div class="hint">Gagal memuat (${e.message}).</div>`; }
     }
 
-    // Event bindings
     document.getElementById('tabSurahMode').onclick = () => switchMode('surah');
     document.getElementById('tabMadinahMode').onclick = () => switchMode('madinah');
-    document.getElementById('btnBackHome').onclick = () => {
-      document.getElementById('btnBackHome').classList.add('hidden');
-      switchMode('surah');
-    };
+    document.getElementById('btnBackHome').onclick = () => { document.getElementById('btnBackHome').classList.add('hidden'); switchMode('surah'); };
     document.getElementById('searchSurah').oninput = (e) => renderSurahGrid(e.target.value);
     document.getElementById('btnPrevPage').onclick = () => loadMadinahPage(currentPage - 1);
     document.getElementById('btnNextPage').onclick = () => loadMadinahPage(currentPage + 1);
     document.getElementById('inputPageNum').onchange = (e) => loadMadinahPage(e.target.value);
     document.getElementById('btnPickDir').onclick = pickLocalDirectory;
-    document.getElementById('btnDlNearby').onclick = () => {
-      const range = [];
-      for (let i = currentPage - 2; i <= currentPage + 2; i++) if (i >= 1 && i <= 604) range.push(i);
-      downloadPagesRange(range);
-    };
-    document.getElementById('btnDlAllPages').onclick = () => {
-      if (!confirm('Unduh seluruh 604 halaman Mushaf Madinah sekarang?')) return;
-      const all = Array.from({ length: 604 }, (_, i) => i + 1);
-      downloadPagesRange(all);
-    };
+    document.getElementById('btnDlNearby').onclick = () => { const r = []; for (let i = currentPage - 2; i <= currentPage + 2; i++) if (i >= 1 && i <= 604) r.push(i); downloadPagesRange(r); };
+    document.getElementById('btnDlAllPages').onclick = () => { if (confirm('Unduh seluruh 604 halaman?')) downloadPagesRange(Array.from({ length: 604 }, (_, i) => i + 1)); };
 
-    document.getElementById('btnSettings').onclick = () => {
-      document.getElementById('optTheme').value = settings.theme;
-      document.getElementById('optPageUrlTpl').value = settings.pageUrlTpl;
-      document.getElementById('settingsModal').classList.add('open');
-    };
-    document.getElementById('closeSettings').onclick = () => {
-      settings.theme = document.getElementById('optTheme').value;
-      settings.pageUrlTpl = document.getElementById('optPageUrlTpl').value.trim() || DEFAULT_SETTINGS.pageUrlTpl;
-      saveSettings();
-      document.getElementById('settingsModal').classList.remove('open');
-    };
-    document.getElementById('btnClearPagesDb').onclick = async () => {
-      await idbClear(BMM_IDB_STORE_PAGES);
-      alert('Cache gambar halaman Mushaf Madinah dibersihkan.');
-    };
+    const modal = document.getElementById('settingsModal');
+    document.getElementById('btnSettings').onclick = () => { applySettings(); modal.classList.add('open'); };
+    document.getElementById('closeSettings').onclick = () => modal.classList.remove('open');
+    document.getElementById('btnResetSettings').onclick = () => { settings = { ...DEFAULT_SETTINGS }; applySettings(); };
+    document.getElementById('optTheme').onchange = (e) => { settings.theme = e.target.value; applySettings(); };
+    document.getElementById('optArabicFont').onchange = (e) => { settings.font = e.target.value; applySettings(); };
+    document.getElementById('optArabicSize').oninput = (e) => { settings.ar = Number(e.target.value); applySettings(); };
+    document.getElementById('optTransSize').oninput = (e) => { settings.tr = Number(e.target.value); applySettings(); };
+    document.getElementById('optWordByWord').onchange = (e) => { settings.wordByWord = e.target.value; applySettings(); };
+    document.getElementById('optWbwSize').oninput = (e) => { settings.wbwSize = Number(e.target.value); applySettings(); };
+    document.getElementById('optQari').onchange = (e) => { settings.qari = e.target.value; applySettings(); };
+    document.getElementById('optQariVol').oninput = (e) => { settings.qariVol = Number(e.target.value); applySettings(); };
+    document.getElementById('optTransVol').oninput = (e) => { settings.transVol = Number(e.target.value); applySettings(); };
+    document.getElementById('optReverbPreset').onchange = (e) => { settings.reverbPreset = e.target.value; applySettings(); };
+    document.getElementById('optReverbMix').oninput = (e) => { settings.reverbMix = Number(e.target.value); applySettings(); };
+    document.getElementById('optRate').oninput = (e) => { settings.rate = Number(e.target.value); applySettings(); };
+    document.getElementById('optPitch').oninput = (e) => { settings.pitch = Number(e.target.value); applySettings(); };
+    document.getElementById('optPageUrlTpl').onchange = (e) => { settings.pageUrlTpl = e.target.value.trim() || DEFAULT_SETTINGS.pageUrlTpl; applySettings(); };
+    document.getElementById('btnClearPagesDb').onclick = async () => { await idbClear(BMM_IDB_STORE_PAGES); alert('Cache gambar dibersihkan.'); };
 
-    // Init SW (terisolasi penuh dengan updateViaCache: 'none')
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
-    }
-
-    // Pulihkan handle folder HP jika ada
-    idbGet(BMM_IDB_STORE_HANDLES, 'madinahDir').then((h) => {
-      if (h) {
-        dirHandle = h;
-        document.getElementById('madinahDirInfo').textContent = `Folder HP tersimpan: ${h.name}`;
-      }
-    }).catch(() => {});
-
-    saveSettings();
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+    idbGet(BMM_IDB_STORE_HANDLES, 'madinahDir').then((h) => { if (h) dirHandle = h; }).catch(() => {});
+    applySettings();
     renderSurahGrid();
   </script>
 </body>

@@ -1,27 +1,16 @@
-const CACHE_NAME = 'bmm-madinah-v1.0.0';
+const CACHE_NAME = 'bmm-madinah-v2.0.0';
 const PAGES_CACHE = 'bmm-pages-v1';
-const ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  './icon.png'
-];
+const ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).catch(() => {}));
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((k) => k !== CACHE_NAME && k !== PAGES_CACHE)
-          .map((k) => caches.delete(k))
-      )
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== PAGES_CACHE).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -31,46 +20,32 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
   const isSameOrigin = url.origin === self.location.origin;
-  const isHtmlOrAppShell =
-    req.mode === 'navigate' ||
-    url.pathname.endsWith('/') ||
-    url.pathname.endsWith('/index.html') ||
-    url.pathname.endsWith('/manifest.json') ||
-    url.pathname.endsWith('/icon.png');
+  const isHtmlOrShell = req.mode === 'navigate' || url.pathname.endsWith('/') ||
+    url.pathname.endsWith('/index.html') || url.pathname.endsWith('/manifest.json') || url.pathname.endsWith('/icon.png');
 
-  // Network-first untuk app shell (sama seperti v2.29)
-  if (isSameOrigin && isHtmlOrAppShell) {
+  if (isSameOrigin && isHtmlOrShell) {
     event.respondWith(
       fetch(new Request(req, { cache: 'no-store' }))
         .then((res) => {
-          if (res && res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          }
+          if (res && res.ok) caches.open(CACHE_NAME).then((c) => c.put(req, res.clone())).catch(() => {});
           return res;
         })
-        .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
+        .catch(() => caches.match(req).then((c) => c || caches.match('./index.html')))
     );
     return;
   }
 
-  // Cache-first untuk aset lembaran Madinah & font
   if (url.pathname.includes('/pages/') || url.pathname.includes('/fonts/')) {
     event.respondWith(
       caches.open(PAGES_CACHE).then((cache) =>
-        cache.match(req).then((cached) => {
-          if (cached) return cached;
-          return fetch(req).then((res) => {
-            if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
-            return res;
-          });
-        })
+        cache.match(req).then((cached) => cached || fetch(req).then((res) => {
+          if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+          return res;
+        }))
       )
     );
     return;
   }
 
-  event.respondWith(
-    caches.match(req).then((cached) => cached || fetch(req).catch(() => caches.match('./index.html')))
-  );
+  event.respondWith(caches.match(req).then((c) => c || fetch(req).catch(() => caches.match('./index.html'))));
 });
