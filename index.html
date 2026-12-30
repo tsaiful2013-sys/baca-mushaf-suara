@@ -490,6 +490,31 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+
+    /* Landscape Mushaf Madinah v2.4: enlarge to fill viewport */
+    @media (orientation: landscape) {
+      body.in-madinah-fs .madinah-canvas-wrap {
+        padding: 0 0 42px 0 !important;
+        min-height: calc(100vh - 34px);
+        overflow-y: auto;
+        align-items: flex-start;
+      }
+      body.in-madinah-fs .madinah-canvas-wrap img {
+        width: 100vw !important;
+        max-width: 100vw !important;
+        height: auto !important;
+        max-height: none !important;
+        object-fit: contain;
+      }
+    }
+    .madinah-qari-status {
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
   </style>
 </head>
 <body data-theme="dark">
@@ -517,7 +542,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.3</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.4</div>
       </div>
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
         <div>
@@ -558,8 +583,14 @@
       </div>
 
       <div class="madinah-fs-bottom">
-        <span class="hint" id="madinahLastReadBadge" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Belum ditandai</span>
-        <button type="button" class="gold" id="btnMarkMadinah">Tandai Terakhir Dibaca</button>
+        <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
+          <span class="madinah-qari-status" id="madinahQariStatus">Qari Halaman: Siap</span>
+          <span class="hint" id="madinahLastReadBadge" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Belum ditandai</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex:0 0 auto;">
+          <button type="button" id="btnMadinahQari">▶ Baca Qari</button>
+          <button type="button" class="gold" id="btnMarkMadinah">Tandai</button>
+        </div>
       </div>
     </section>
   </div>
@@ -1705,11 +1736,11 @@
     document.getElementById('btnLaterOffline').onclick = () => { if (!isDownloadingAll) document.getElementById('offlinePromptModal').classList.remove('open'); };
 
     /* ==========================================================
-       BMS_MADINAH v2.3 — Single-path loader + prefetch ±1 ringan
+       BMS_MADINAH v2.4 — Single-path loader + prefetch ±1 ringan
        ========================================================== */
     const BMS_MADINAH = (() => {
       const TOTAL_PAGES = 604;
-      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v9';
+      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v10';
       const IDB_NAME = 'bms_madinah_db_v1';
       const IDB_STORE = 'handles';
       const KEY_LAST_MADINAH_PAGE = 'bms_madinah_last_page_v1';
@@ -1727,11 +1758,12 @@
         const p = Math.min(TOTAL_PAGES, Math.max(1, Number(page) || 1));
         const p3 = String(p).padStart(3, '0');
         return [
+          `https://android.quran.com/data/width_1260/page${p3}.png`,
           `https://android.quran.com/data/width_1024/page${p3}.png`,
-          `https://cdn.islamic.network/quran/images/page${p}.png`,
-          `https://everyayah.com/data/QuranPages/page${p3}.png`,
           `https://cdn.jsdelivr.net/gh/quran/quran.com-images@master/z/width_1024/page${p3}.png`,
-          `https://raw.githubusercontent.com/quran/quran.com-images/master/z/width_1024/page${p3}.png`
+          `https://raw.githubusercontent.com/quran/quran.com-images/master/z/width_1024/page${p3}.png`,
+          `https://cdn.islamic.network/quran/images/page${p}.png`,
+          `https://everyayah.com/data/QuranPages/page${p3}.png`
         ];
       }
 
@@ -1941,12 +1973,130 @@
         if (typeof syncHeaderPadding === 'function') setTimeout(syncHeaderPadding, 20);
       }
 
+
+      let madinahQariPlaying = false;
+      let madinahQariSession = 0;
+      let madinahQariAudio = null;
+      let madinahQariQueue = [];
+      let madinahQariIdx = 0;
+
+      function setMadinahQariStatus(text) {
+        const el = document.getElementById('madinahQariStatus');
+        if (el) el.textContent = text;
+        const btn = document.getElementById('btnMadinahQari');
+        if (btn) btn.textContent = madinahQariPlaying ? '■ Stop Qari' : '▶ Baca Qari';
+      }
+
+      function stopMadinahQari() {
+        madinahQariPlaying = false;
+        madinahQariSession++;
+        madinahQariQueue = [];
+        madinahQariIdx = 0;
+        if (madinahQariAudio) {
+          try { madinahQariAudio.pause(); madinahQariAudio.src = ''; } catch {}
+          madinahQariAudio = null;
+        }
+        setMadinahQariStatus('Qari Halaman: Siap');
+      }
+
+      function pad3Local(n) { return String(n).padStart(3, '0'); }
+
+      function getPageSurahRange(pageNum) {
+        const startSurah = getSurahByPage(pageNum)[0];
+        const nextStartPage = SURAH_START_PAGE[startSurah] || (TOTAL_PAGES + 1);
+        const surahsOnPage = [];
+        for (let s = 1; s <= 114; s++) {
+          const sStart = SURAH_START_PAGE[s - 1];
+          const sNext = SURAH_START_PAGE[s] || (TOTAL_PAGES + 1);
+          if (sStart <= nextStartPage - 1 && sNext > pageNum) {
+            surahsOnPage.push(s);
+          }
+        }
+        return surahsOnPage.length ? surahsOnPage : [startSurah];
+      }
+
+      async function buildQueueForPage(pageNum) {
+        const surahNums = getPageSurahRange(pageNum);
+        const qariKey = (typeof settings !== 'undefined' && settings.qari) ? settings.qari : 'Alafasy_128kbps';
+        const queue = [];
+        for (const sNum of surahNums) {
+          const info = SURAHS.find(x => x[0] === sNum);
+          if (!info) continue;
+          const count = info[2];
+          // Estimate ayah slice for pages shared by a surah
+          let startAy = 1, endAy = count;
+          if (surahNums.length === 1 && sNum > 1) {
+            const sStart = SURAH_START_PAGE[sNum - 1];
+            const sNext = SURAH_START_PAGE[sNum] || (TOTAL_PAGES + 1);
+            const span = Math.max(1, sNext - sStart);
+            const offset = Math.max(0, pageNum - sStart);
+            startAy = Math.max(1, Math.floor((offset / span) * count) + 1);
+            endAy = Math.min(count, Math.max(startAy, Math.ceil(((offset + 1) / span) * count)));
+            if (offset === 0) startAy = 1;
+            if (pageNum === sNext - 1) endAy = count;
+          }
+          for (let ay = startAy; ay <= endAy; ay++) {
+            queue.push({
+              surah: sNum,
+              ayah: ay,
+              url: `https://everyayah.com/data/${qariKey}/${pad3Local(sNum)}${pad3Local(ay)}.mp3`
+            });
+          }
+        }
+        return queue;
+      }
+
+      async function playMadinahPageContinuous(pageNum, session) {
+        if (!madinahQariPlaying || session !== madinahQariSession) return;
+        madinahQariQueue = await buildQueueForPage(pageNum);
+        madinahQariIdx = 0;
+        const playNextInQueue = () => {
+          if (!madinahQariPlaying || session !== madinahQariSession) return;
+          if (madinahQariIdx >= madinahQariQueue.length) {
+            if (currentPage < TOTAL_PAGES) {
+              const nextP = currentPage + 1;
+              setMadinahQariStatus(`Lanjut Hal ${nextP}...`);
+              openPage(nextP, -1).then(() => {
+                setTimeout(() => playMadinahPageContinuous(nextP, session), 350);
+              });
+            } else {
+              stopMadinahQari();
+            }
+            return;
+          }
+          const item = madinahQariQueue[madinahQariIdx++];
+          setMadinahQariStatus(`Hal ${pageNum} · QS ${item.surah}:${item.ayah}`);
+          if (!madinahQariAudio) madinahQariAudio = new Audio();
+          madinahQariAudio.preload = 'auto';
+          madinahQariAudio.src = item.url;
+          madinahQariAudio.onended = () => playNextInQueue();
+          madinahQariAudio.onerror = () => {
+            // Skip missing ayah audio gracefully
+            setTimeout(playNextInQueue, 120);
+          };
+          madinahQariAudio.play().catch(() => setTimeout(playNextInQueue, 250));
+        };
+        playNextInQueue();
+      }
+
+      function toggleMadinahQari() {
+        if (madinahQariPlaying) {
+          stopMadinahQari();
+        } else {
+          madinahQariPlaying = true;
+          const session = ++madinahQariSession;
+          playMadinahPageContinuous(currentPage, session);
+        }
+      }
+
       async function init() {
         dirHandle = await loadHandle();
         document.getElementById('tabModeSurah').onclick = () => setMode('surah');
         document.getElementById('tabModeMadinah').onclick = () => setMode('madinah');
         document.getElementById('tabModeJump').onclick = () => openJumpModal('jump');
-        document.getElementById('btnMadinahExit').onclick = () => setMode('surah');
+        document.getElementById('btnMadinahExit').onclick = () => { stopMadinahQari(); setMode('surah'); };
+        const qariBtn = document.getElementById('btnMadinahQari');
+        if (qariBtn) qariBtn.onclick = toggleMadinahQari;
         document.getElementById('btnMadinahJump').onclick = () => openJumpModal('jump');
         document.getElementById('btnMadinahSettings').onclick = () => openSettingsModal();
         document.getElementById('btnMarkMadinah').onclick = () => {
