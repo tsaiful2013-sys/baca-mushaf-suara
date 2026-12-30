@@ -278,11 +278,17 @@
     .madinah-canvas-wrap {
       background: var(--card); border: 1px solid var(--border); border-radius: 14px;
       padding: 8px; text-align: center; min-height: 280px;
+      overflow: hidden; touch-action: pan-y;
     }
     .madinah-canvas-wrap img {
       max-width: 100%; height: auto; border-radius: 8px; display: block; margin: 0 auto;
-      transition: opacity 0.16s ease, transform 0.18s ease, filter 0.2s ease;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease, filter 0.2s ease;
+      will-change: transform;
     }
+    .madinah-canvas-wrap img.slide-out-left { transform: translate3d(-105vw, 0, 0) !important; }
+    .madinah-canvas-wrap img.slide-out-right { transform: translate3d(105vw, 0, 0) !important; }
+    .madinah-canvas-wrap img.slide-prep-left { transition: none !important; transform: translate3d(-105vw, 0, 0) !important; }
+    .madinah-canvas-wrap img.slide-prep-right { transition: none !important; transform: translate3d(105vw, 0, 0) !important; }
     /* Fix v1.9: Filter agar lembaran scan Mushaf Madinah nyaman & jelas dibaca di tema gelap/OLED */
     body[data-theme="dark"] .madinah-canvas-wrap img,
     body[data-theme="oled"] .madinah-canvas-wrap img {
@@ -309,7 +315,7 @@
     <div class="view-switch-bar" id="viewSwitchBar">
       <button type="button" id="tabModeSurah" class="active">Mode Surah</button>
       <button type="button" id="tabModeMadinah">Mushaf Madinah</button>
-      <button type="button" id="tabModeSplit">Damping</button>
+      <button type="button" id="tabModeJump">Cari / Lompat</button>
     </div>
     <div class="surah-strip hidden" id="surahStrip"></div>
   </header>
@@ -319,7 +325,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v1.9</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.0</div>
       </div>
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
         <div>
@@ -1286,9 +1292,17 @@
       document.getElementById('jumpModal').classList.add('open');
     };
     document.getElementById('closeJump').onclick = () => document.getElementById('jumpModal').classList.remove('open');
+    const SURAH_START_PAGE = [1,2,50,77,106,128,151,177,187,208,221,235,249,255,262,267,282,293,305,312,322,332,342,350,359,367,377,385,396,404,411,415,418,428,434,440,446,453,458,467,477,483,489,496,499,502,507,511,515,518,520,523,526,528,531,534,537,542,545,549,551,553,554,556,558,560,562,564,566,568,570,572,574,575,577,578,580,582,583,584,585,586,587,587,588,589,590,590,591,591,592,592,593,593,594,594,595,595,595,596,596,596,596,597,597,597,597,598,598,598,598,598,599,599];
     document.getElementById('goJump').onclick = () => {
-      const s = Number(document.getElementById('jumpSurah').value), ay = Number(document.getElementById('jumpAyah').value) || null;
-      document.getElementById('jumpModal').classList.remove('open'); openSurah(s, ay, true);
+      const s = Number(document.getElementById('jumpSurah').value);
+      const ay = Number(document.getElementById('jumpAyah').value) || null;
+      document.getElementById('jumpModal').classList.remove('open');
+      if (document.getElementById('tabModeMadinah')?.classList.contains('active')) {
+        const targetPage = SURAH_START_PAGE[s - 1] || 1;
+        BMS_MADINAH.openPage(targetPage, 0);
+      } else {
+        openSurah(s, ay, true);
+      }
     };
 
     if ('serviceWorker' in navigator) {
@@ -1373,11 +1387,11 @@
     document.getElementById('btnLaterOffline').onclick = () => { if (!isDownloadingAll) document.getElementById('offlinePromptModal').classList.remove('open'); };
 
     /* ==========================================================
-       BMS_MADINAH v1.9 — Single-path loader + prefetch ±1 ringan
+       BMS_MADINAH v2.0 — Single-path loader + prefetch ±1 ringan
        ========================================================== */
     const BMS_MADINAH = (() => {
       const TOTAL_PAGES = 604;
-      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v5';
+      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v6';
       const IDB_NAME = 'bms_madinah_db_v1';
       const IDB_STORE = 'handles';
       const KEY_LAST_MADINAH_PAGE = 'bms_madinah_last_page_v1';
@@ -1589,7 +1603,7 @@
         const ws = document.getElementById('workspaceLayout'), rv = document.getElementById('readerView'), mv = document.getElementById('madinahView'), fp = document.getElementById('frontpageView'), dock = document.getElementById('readerDock'), stripEl = document.getElementById('surahStrip'), jumpBtn = document.getElementById('btnJump'), backBtn = document.getElementById('btnBackHome');
         document.getElementById('tabModeSurah')?.classList.toggle('active', mode === 'surah');
         document.getElementById('tabModeMadinah')?.classList.toggle('active', mode === 'madinah');
-        document.getElementById('tabModeSplit')?.classList.toggle('active', mode === 'split');
+        
 
         if (mode === 'surah') {
           mv?.classList.add('hidden'); ws?.classList.remove('side-by-side');
@@ -1612,7 +1626,12 @@
         dirHandle = await loadHandle();
         document.getElementById('tabModeSurah').onclick = () => setMode('surah');
         document.getElementById('tabModeMadinah').onclick = () => setMode('madinah');
-        document.getElementById('tabModeSplit').onclick = () => setMode('split');
+        document.getElementById('tabModeJump').onclick = () => {
+          const sel = document.getElementById('jumpSurah');
+          sel.innerHTML = SURAHS.map(([num, name, count]) => `<option value="${num}">${num}. ${name} (${count} ayat)</option>`).join('');
+          sel.value = currentSurah;
+          document.getElementById('jumpModal').classList.add('open');
+        };
 
         document.getElementById('btnClearMadinahLocal').onclick = () => cleanupAll(true);
         document.getElementById('btnPickMadinahFiles').onclick = () => {
@@ -1627,21 +1646,55 @@
           document.getElementById('btnPickMadinahFiles')?.click();
         };
 
+        let isSlidingMadinah = false;
+        async function slideToPage(nextPage, dir) {
+          if (isSlidingMadinah || nextPage < 1 || nextPage > TOTAL_PAGES) return;
+          isSlidingMadinah = true;
+          const img = document.getElementById('madinahPageImg');
+          if (!img) { isSlidingMadinah = false; return; }
+          img.style.transition = '';
+          img.style.transform = '';
+          img.classList.add(dir === 'next' ? 'slide-out-right' : 'slide-out-left');
+          await new Promise(r => setTimeout(r, 190));
+          await openPage(nextPage, 0);
+          img.classList.remove('slide-out-right', 'slide-out-left');
+          img.classList.add(dir === 'next' ? 'slide-prep-left' : 'slide-prep-right');
+          void img.offsetWidth;
+          img.classList.remove('slide-prep-left', 'slide-prep-right');
+          setTimeout(() => { isSlidingMadinah = false; }, 220);
+        }
+
         const swipeWrap = document.getElementById('madinahSwipeWrap');
         if (swipeWrap) {
           let sx = 0, sy = 0, active = false;
-          swipeWrap.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; sx = t.clientX; sy = t.clientY; active = true; }, { passive: true });
+          swipeWrap.addEventListener('touchstart', (e) => {
+            if (isSlidingMadinah) return;
+            const t = e.changedTouches[0];
+            sx = t.clientX; sy = t.clientY; active = true;
+          }, { passive: true });
           swipeWrap.addEventListener('touchmove', (e) => {
-            if (!active) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-            if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.25) { const img = document.getElementById('madinahPageImg'); if (img) { img.style.transition = 'none'; img.style.transform = `translate3d(${dx * 0.35}px, 0, 0)`; } }
+            if (!active || isSlidingMadinah) return;
+            const t = e.changedTouches[0];
+            const dx = t.clientX - sx, dy = t.clientY - sy;
+            if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+              const img = document.getElementById('madinahPageImg');
+              if (img) {
+                img.style.transition = 'none';
+                img.style.transform = `translate3d(${dx}px, 0, 0)`;
+              }
+            }
           }, { passive: true });
           swipeWrap.addEventListener('touchend', (e) => {
-            if (!active) return; active = false; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-            const img = document.getElementById('madinahPageImg'); if (img) { img.style.transition = ''; img.style.transform = ''; }
-            if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.15) {
-              if (dx > 0 && currentPage < TOTAL_PAGES) openPage(currentPage + 1, -1);
-              if (dx < 0 && currentPage > 1) openPage(currentPage - 1, 1);
+            if (!active) return;
+            active = false;
+            const t = e.changedTouches[0];
+            const dx = t.clientX - sx, dy = t.clientY - sy;
+            const img = document.getElementById('madinahPageImg');
+            if (Math.abs(dx) > 65 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+              if (dx > 0 && currentPage < TOTAL_PAGES) { slideToPage(currentPage + 1, 'next'); return; }
+              if (dx < 0 && currentPage > 1) { slideToPage(currentPage - 1, 'prev'); return; }
             }
+            if (img) { img.style.transition = ''; img.style.transform = ''; }
           }, { passive: true });
         }
         window.addEventListener('pagehide', () => cleanupAll(false));
