@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mushaf-madinah-v20';
+const CACHE_NAME = 'mushaf-madinah-v21';
 const MADINAH_PAGE_CACHE = 'bms-madinah-pages-v17';
 const ONLINE_CACHE = 'bms-madinah-online-v1';
 const PAGE_URL = /(android\.quran\.com\/data\/|cdn\.islamic\.network\/quran\/images\/|everyayah\.com\/data\/QuranPages|quran\.com-images)/;

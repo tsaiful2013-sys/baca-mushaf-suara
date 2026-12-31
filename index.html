@@ -799,7 +799,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.20</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.21</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -857,6 +857,7 @@
           <span class="madinah-fs-meta" id="madinahFsTitle">Hal 1 · Al-Fatihah</span>
         </div>
         <div style="display:flex;align-items:center;gap:5px;flex:0 0 auto;">
+          <button type="button" id="btnMadinahRotate" aria-label="Putar layar">⟳ Putar</button>
           <button type="button" id="btnMadinahJump">Lompat ke...</button>
           <button type="button" id="btnMadinahSettings">⚙</button>
         </div>
@@ -2682,6 +2683,7 @@
         madinahQariSession++;
         madinahQariQueue = [];
         madinahQariIdx = 0;
+        standbyAudio = null; nextPageQueue = null;
         if (madinahQariAudio) {
           try { madinahQariAudio.pause(); madinahQariAudio.src = ''; } catch {}
           madinahQariAudio = null;
@@ -2817,10 +2819,22 @@
         return queue;
       }
 
+      // v2.21: siapkan audio & daftar ayat berikutnya agar tidak jeda
+      let standbyAudio = null, nextPageQueue = null;
+      function preloadQari(url) {
+        if (!url) return;
+        standbyAudio = new Audio();
+        standbyAudio.preload = 'auto';
+        standbyAudio.src = url;
+      }
       async function playMadinahPageContinuous(pageNum, session) {
         if (!madinahQariPlaying || session !== madinahQariSession) return;
         setMadinahQariStatus(`Memuat ayat awal Hal ${pageNum}...`);
-        madinahQariQueue = await buildQueueForPage(pageNum);
+        const ready = nextPageQueue && nextPageQueue.page === pageNum && nextPageQueue.qari === settings.qari;
+        const queuePromise = ready ? nextPageQueue.job : buildQueueForPage(pageNum);
+        const upcoming = pageNum < TOTAL_PAGES ? { page: pageNum + 1, qari: settings.qari, job: buildQueueForPage(pageNum + 1) } : null;
+        nextPageQueue = upcoming;
+        madinahQariQueue = await queuePromise;
         if (!madinahQariPlaying || session !== madinahQariSession) return;
         madinahQariIdx = 0;
         const playNextInQueue = () => {
@@ -2829,9 +2843,8 @@
             if (currentPage < TOTAL_PAGES) {
               const nextP = currentPage + 1;
               setMadinahQariStatus(`Lanjut Hal ${nextP}...`);
-              openPage(nextP, -1).then(() => {
-                setTimeout(() => playMadinahPageContinuous(nextP, session), 350);
-              });
+              openPage(nextP, -1);
+              playMadinahPageContinuous(nextP, session);
             } else {
               stopMadinahQari();
             }
@@ -2839,9 +2852,18 @@
           }
           const item = madinahQariQueue[madinahQariIdx++];
           setMadinahQariStatus(`Hal ${pageNum} · QS ${item.surah}:${item.ayah === 0 ? 'Bismillah' : item.ayah}`);
-          if (!madinahQariAudio) madinahQariAudio = new Audio();
-          madinahQariAudio.preload = 'auto';
-          madinahQariAudio.src = item.url;
+          if (standbyAudio && standbyAudio.getAttribute('src') === item.url) {
+            if (madinahQariAudio) madinahQariAudio.onended = madinahQariAudio.onerror = null;
+            madinahQariAudio = standbyAudio;
+          } else {
+            if (!madinahQariAudio) madinahQariAudio = new Audio();
+            madinahQariAudio.preload = 'auto';
+            madinahQariAudio.src = item.url;
+          }
+          standbyAudio = null;
+          const after = madinahQariQueue[madinahQariIdx];
+          if (after) preloadQari(after.url);
+          else if (upcoming) upcoming.job.then(q => { if (session === madinahQariSession) preloadQari(q[0]?.url); });
           madinahQariAudio.onended = () => playNextInQueue();
           madinahQariAudio.onerror = () => {
             setTimeout(playNextInQueue, 120);
@@ -2861,7 +2883,24 @@
         }
       }
 
+      let landscapeLocked = false;
+      function unlockLandscape() {
+        if (!landscapeLocked) return;
+        landscapeLocked = false;
+        try { screen.orientation.unlock(); } catch {}
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      }
+      async function toggleLandscape() {
+        if (landscapeLocked && document.fullscreenElement) return unlockLandscape();
+        try {
+          if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+          await screen.orientation.lock('landscape');
+          landscapeLocked = true;
+        } catch { setMadinahQariStatus('Layar tidak bisa diputar di perangkat ini'); }
+      }
+
       function exitToFrontpage() {
+        unlockLandscape();
         stopMadinahQari();
         document.body.classList.remove('in-madinah-fs');
         if (!sleepTimerId) releaseWakeLock();
@@ -2881,6 +2920,7 @@
         document.getElementById('btnMadinahExit').onclick = () => { exitToFrontpage(); };
         const qariBtn = document.getElementById('btnMadinahQari');
         if (qariBtn) qariBtn.onclick = toggleMadinahQari;
+        document.getElementById('btnMadinahRotate').onclick = toggleLandscape;
         document.getElementById('btnMadinahJump').onclick = () => openJumpModal('jump');
         document.getElementById('btnMadinahSettings').onclick = () => openSettingsModal();
         document.getElementById('btnMarkMadinah').onclick = () => {
