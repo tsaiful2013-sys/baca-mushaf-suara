@@ -630,6 +630,9 @@
     button.pressed { background: #d4a843 !important; color: #111 !important; }
     #bmsToast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); z-index: 9999; max-width: 86vw; padding: 10px 14px; border-radius: 10px; background: #222; color: #fff; font-size: 13px; text-align: center; }
 
+    body .madinah-fs-top #btnMadinahExit { background: var(--gold); color: #14120d; border-color: var(--gold); font-size: 11px; font-weight: 700; padding: 6px 10px; white-space: nowrap; }
+    .madinah-ver { font-size: 9px; opacity: .6; white-space: nowrap; }
+
     /* Resume History Dropdowns & Long-Press Delete Pop-up */
     .resume-card { position: relative; user-select: none; -webkit-user-select: none; }
     .resume-history-menu {
@@ -780,7 +783,7 @@
   <header>
     <div class="topbar">
       <div class="topbar-left">
-        <button id="btnBackHome" class="hidden">← Depan</button>
+        <button id="btnBackHome" class="hidden">← Daftar Surah</button>
         <div class="title" id="headerTitle">Baca Mushaf Suara</div>
       </div>
       <div class="actions">
@@ -802,7 +805,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.25</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.26</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -856,8 +859,9 @@
     <section id="madinahView" class="madinah-stage hidden" aria-label="Mushaf Madinah">
       <div class="madinah-fs-top">
         <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-          <button type="button" id="btnMadinahExit">← Depan</button>
+          <button type="button" id="btnMadinahExit">Mode Surah</button>
           <span class="madinah-fs-meta" id="madinahFsTitle">Hal 1 · Al-Fatihah</span>
+          <span class="madinah-ver">v2.26</span>
         </div>
         <div style="display:flex;align-items:center;gap:5px;flex:0 0 auto;">
           <button type="button" id="btnMadinahJump">Lompat ke...</button>
@@ -1329,6 +1333,9 @@
     function saveHistoryList(key, list) {
       try { localStorage.setItem(key, JSON.stringify(list.slice(0, 25))); } catch {}
     }
+    const KEY_MODE = 'bms_last_mode_v1', KEY_SURAH_POS = 'bms_auto_surah_pos_v1';
+    function saveMode(m) { try { localStorage.setItem(KEY_MODE, m); } catch {} }
+    function saveSurahPos(surah, ayah) { try { localStorage.setItem(KEY_SURAH_POS, JSON.stringify(surah ? { surah, ayah } : null)); } catch {} }
     function getLastRead() {
       const list = loadHistoryList(KEY_SURAH_HISTORY);
       if (list.length) return list[0];
@@ -1535,7 +1542,7 @@
       document.getElementById('btnJump').classList.add('hidden');
       document.getElementById('headerTitle').textContent = 'Baca Mushaf Suara';
       renderResumeCard();
-      if (pushHistory) history.pushState({ view: 'frontpage' }, '');
+      saveMode('surah'); saveSurahPos(null);
     }
 
     function renderStrip() {
@@ -1619,10 +1626,7 @@
       document.getElementById('surahMeta').textContent = `${info[2]} Ayat · Geser kanan = berikut · Geser kiri = sebelum`;
       const listEl = document.getElementById('ayahList');
       listEl.innerHTML = `<div class="status-box">Memuat ayat surah ${info[1]}...</div>`;
-      if (pushHistory) {
-        if (history.state && history.state.view === 'reader') history.replaceState({ view: 'reader', surah: num }, '');
-        else history.pushState({ view: 'reader', surah: num }, '');
-      }
+      saveMode('surah'); saveSurahPos(num, targetAyah || 1);
       try {
         currentAyahs = await fetchSurah(num);
         renderAyahs();
@@ -2049,12 +2053,6 @@
       if (histM && !histM.classList.contains('hidden')) { closeResumeHistoryMenu(); return; }
       if (settingsModal.classList.contains('open')) { settingsModal.classList.remove('open'); return; }
       const jm = document.getElementById('jumpModal'); if (jm && jm.classList.contains('open')) { jm.classList.remove('open'); return; }
-      if (document.body.classList.contains('in-madinah-fs')) {
-        if (typeof BMS_MADINAH !== 'undefined' && BMS_MADINAH.exitToFrontpage) BMS_MADINAH.exitToFrontpage();
-        else showFrontpage(false);
-        return;
-      }
-      if (currentView === 'reader') { showFrontpage(false); return; }
     });
 
     document.getElementById('btnSettings').onclick = openSettingsModal;
@@ -2411,10 +2409,32 @@
           `page-${p3}.jpg`,`page_${p3}.jpg`,`page${p3}.jpg`,`${p3}.jpg`
         ];
       }
+      // v2.26: format nama file dicari sekali per folder, lalu diingat
+      const KEY_PATTERN = 'bms_folder_pattern_v1';
+      const handleCache = new Map();
+      const fillName = (tpl, p) => tpl.replace('{3}', String(p).padStart(3, '0')).replace('{n}', String(p));
+      function getPattern() {
+        try { const v = JSON.parse(localStorage.getItem(KEY_PATTERN) || 'null'); return v && v.folder === dirHandle?.name ? v.tpl : null; } catch { return null; }
+      }
+      function resetPattern() { handleCache.clear(); try { localStorage.removeItem(KEY_PATTERN); } catch {} }
       async function findLocalFile(p) {
         for (const n of candidateNames(p)) if (pickedFiles.has(n)) return pickedFiles.get(n);
-        if (dirHandle && typeof dirHandle.getFileHandle === 'function') {
-          for (const n of candidateNames(p)) { try { return await (await dirHandle.getFileHandle(n)).getFile(); } catch {} }
+        if (!dirHandle || typeof dirHandle.getFileHandle !== 'function') return null;
+        try { if (handleCache.has(p)) return await handleCache.get(p).getFile(); } catch { handleCache.delete(p); }
+        const tpl = getPattern();
+        const names = tpl ? [fillName(tpl, p)] : candidateNames(p);
+        for (const n of names) {
+          try {
+            const h = await dirHandle.getFileHandle(n);
+            const file = await h.getFile();
+            handleCache.set(p, h);
+            if (!tpl) {
+              const p3 = String(p).padStart(3, '0');
+              const found = n.includes(p3) ? n.replace(p3, '{3}') : n.replace(String(p), '{n}');
+              try { localStorage.setItem(KEY_PATTERN, JSON.stringify({ folder: dirHandle.name, tpl: found })); } catch {}
+            }
+            return file;
+          } catch (e) { if (e && e.name === 'NotAllowedError') break; }
         }
         return null;
       }
@@ -2476,7 +2496,12 @@
       };
       async function saveToFolder(p, blob) {
         if (!(await canWrite())) return false;
-        const name = pageFileName(p, blob);
+        const tpl = getPattern();
+        let name = pageFileName(p, blob);
+        if (tpl) { // ikuti format folder; jenis file berbeda tidak dicampur
+          if (tpl.split('.').pop() !== name.split('.').pop()) return false;
+          name = fillName(tpl, p);
+        }
         let writer = null;
         try {
           try { const f = await (await dirHandle.getFileHandle(name)).getFile(); if (f.size > 1000) return true; } catch {}
@@ -2569,16 +2594,17 @@
       function syncSlots() { setSlot('madinahPageImgNext', currentPage + 1); setSlot('madinahPageImgPrev', currentPage - 1); }
 
       async function prefetchAround(center) {
-        await Promise.all([center + 1, center + 2, center - 1, center - 2].map(async (p) => {
-          if (p < 1 || p > TOTAL_PAGES) return;
+        for (const p of [center + 1, center - 1, center + 2, center - 2]) {
+          if (currentPage !== center) return;
+          if (p < 1 || p > TOTAL_PAGES) continue;
           if (!objectUrls.has(p)) {
             const got = await localPage(p);
             if (got) setObjUrl(p, got.blob);
-            else if (!(await loadChain(new Image(), p))) return;
+            else if (!(await loadChain(new Image(), p))) continue;
           }
           syncSlots();
           queueSave(p);
-        }));
+        }
       }
 
       async function openPage(page) {
@@ -2665,6 +2691,7 @@
 
       function setMode(mode) {
         viewMode = mode;
+        saveMode(mode === 'madinah' ? 'madinah' : 'surah');
         const ws = document.getElementById('workspaceLayout'), rv = document.getElementById('readerView'), mv = document.getElementById('madinahView'), fp = document.getElementById('frontpageView'), dock = document.getElementById('readerDock'), stripEl = document.getElementById('surahStrip'), jumpBtn = document.getElementById('btnJump'), backBtn = document.getElementById('btnBackHome');
         document.getElementById('tabModeSurah')?.classList.toggle('active', mode === 'surah');
         document.getElementById('tabModeMadinah')?.classList.toggle('active', mode === 'madinah');
@@ -2681,7 +2708,6 @@
           requestWakeLock();
           fp?.classList.add('hidden'); rv?.classList.add('hidden'); dock?.classList.add('hidden'); stripEl?.classList.add('hidden'); jumpBtn?.classList.add('hidden'); backBtn?.classList.remove('hidden');
           ws?.classList.remove('hidden', 'side-by-side'); mv?.classList.remove('hidden'); document.body.classList.add('in-reader');
-          try { if (!history.state || history.state.view !== 'madinah') history.pushState({ view: 'madinah', page: getLastPage() }, ''); } catch {}
           openPage(getLastPage());
         } else {
           fp?.classList.add('hidden'); ws?.classList.remove('hidden'); ws?.classList.add('side-by-side'); rv?.classList.remove('hidden'); mv?.classList.remove('hidden'); stripEl?.classList.remove('hidden'); jumpBtn?.classList.remove('hidden'); backBtn?.classList.remove('hidden');
@@ -2922,8 +2948,6 @@
         try { screen.orientation.unlock(); } catch {}
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       }
-
-
       function exitToFrontpage() {
         unlockLandscape();
         stopMadinahQari();
@@ -2995,7 +3019,7 @@
         document.getElementById('btnPickMadinahDir').onclick = async () => {
           if ('showDirectoryPicker' in window) {
             try {
-              const h = await window.showDirectoryPicker({ mode: 'readwrite' });
+              const h = await window.showDirectoryPicker({ mode: 'readwrite' }).then(h => { resetPattern(); return h; });
               dirHandle = h;
               pickedFiles.clear();
               await saveHandle(h);
@@ -3075,14 +3099,37 @@
 
       return { init, openPage, setMode, exitToFrontpage, cleanupAll };
     })();
-    BMS_MADINAH.init();
+    let posTimer = null;
+    window.addEventListener('scroll', () => {
+      clearTimeout(posTimer);
+      posTimer = setTimeout(() => {
+        if (document.body.classList.contains('in-madinah-fs') || document.getElementById('readerView').classList.contains('hidden')) return;
+        const card = document.querySelectorAll('.ayah-card')[getVisibleStartIndex()];
+        if (card) saveSurahPos(currentSurah, Number(card.dataset.ayah));
+      }, 400);
+    }, { passive: true });
+    const startMode = localStorage.getItem(KEY_MODE) || 'madinah';
+    let startPos = null; try { startPos = JSON.parse(localStorage.getItem(KEY_SURAH_POS) || 'null'); } catch {}
+    BMS_MADINAH.init().then(() => {
+      if (startMode === 'madinah') BMS_MADINAH.setMode('madinah');
+      else if (startPos) openSurah(startPos.surah, startPos.ayah);
+    });
 
     applySettings();
     syncHeaderPadding();
     seedInitialHistoryIfEmpty();
     renderSurahGrid();
     renderResumeCard();
-    try { history.replaceState({ view: 'frontpage', guard: true }, ''); history.pushState({ view: 'frontpage' }, ''); } catch {}
+    // Back menutup jendela Lompat/Hapus yang terbuka
+    ['jumpModal', 'deleteHistoryModal'].forEach((id) => {
+      const el = document.getElementById(id); if (!el) return;
+      let was = false;
+      new MutationObserver(() => {
+        const open = el.classList.contains('open'); if (open === was) return; was = open;
+        if (open) history.pushState({ modal: id }, '');
+        else if (history.state && history.state.modal === id) { closingModalFromPopstate = true; history.back(); }
+      }).observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
     maybeShowOfflinePrompt();
   </script>
 </body>
