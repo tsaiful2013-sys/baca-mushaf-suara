@@ -2922,10 +2922,7 @@
         try { screen.orientation.unlock(); } catch {}
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
       }
-      // Layar penuh butuh sentuhan: aktif saat tombol/halaman mushaf diketuk
-      document.addEventListener('click', (e) => {
-        if (viewMode === 'madinah' && !e.target.closest('#btnMadinahExit')) enableRotation();
-      });
+
 
       function exitToFrontpage() {
         unlockLandscape();
