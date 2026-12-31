@@ -1,6 +1,6 @@
 {
   "name": "Baca Mushaf Suara",
-  "version": "2.19",
+  "version": "2.20",
   "short_name": "MushafSuara",
   "description": "PWA Al-Qur'an per surah & Mushaf Madinah per halaman dengan audio Qari dan TTS.",
   "start_url": "/baca-mushaf-suara/",

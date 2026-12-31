@@ -799,7 +799,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.19</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.20</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -1153,7 +1153,12 @@
       reverbPreset: 'room', reverbMix: 0.25, wordByWord: 'off', wbwSize: 12,
       voiceURI: 'auto', rate: 1.0, pitch: 1.0, sleepTimerMinutes: 20
     };
-    const cacheKey = (n) => `bms_surah_v1_${n}`;
+    const cacheKey = (n) => `bms_surah_v2_${n}`;
+    // Buang cache terjemahan lama (salah) agar diunduh ulang
+    try {
+      const old = Object.keys(localStorage).filter(k => k.startsWith('bms_surah_v1_'));
+      if (old.length) { old.forEach(k => localStorage.removeItem(k)); localStorage.removeItem('bms_offline_complete_v1'); localStorage.removeItem('bms_offline_prompt_shown_v1'); }
+    } catch {}
 
     let currentView = 'frontpage';
     let currentSurah = 1;
@@ -2283,16 +2288,15 @@
     async function fetchAndStoreSurah(num) {
       const cached = localStorage.getItem(cacheKey(num));
       if (cached) { const p = JSON.parse(cached); if (Array.isArray(p) && p.length) return p.map(a => ({ ...a, ar: formatAyahArabic(num, a.num, a.ar) })); }
-      let ayahs = null;
-      const r = await fetch(`https://api.alquran.cloud/v1/surah/${num}/editions/quran-uthmani,id.indonesian`);
-      if (r.ok) {
-        const j = await r.json(), arList = j.data?.[0]?.ayahs || [], trList = j.data?.[1]?.ayahs || [];
-        if (arList.length) ayahs = arList.map((a, i) => ({ num: a.numberInSurah, globalNum: a.number, ar: formatAyahArabic(num, a.numberInSurah, a.text), tr: trList[i]?.text || '' }));
-      }
-      if (!ayahs) {
-        const r1 = await fetch(`https://equran.id/api/v2/surat/${num}`); if (!r1.ok) throw new Error('Gagal memuat dari internet');
-        const j1 = await r1.json(); ayahs = (j1.data?.ayat || []).map(a => ({ num: a.nomorAyat, globalNum: null, ar: formatAyahArabic(num, a.nomorAyat, a.teksArab), tr: a.teksIndonesia }));
-      }
+      // v2.20: terjemahan hanya dari equran.id; alquran.cloud hanya untuk teks Arab & nomor audio
+      const [eq, uth] = await Promise.all([
+        fetch(`https://equran.id/api/v2/surat/${num}`).then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`).then(r => r.ok ? r.json() : null).catch(() => null)
+      ]);
+      const list = eq?.data?.ayat || [];
+      if (!list.length || list.some(a => !a.teksIndonesia)) throw new Error('Gagal memuat terjemahan. Periksa internet lalu coba lagi.');
+      const arMap = new Map((uth?.data?.ayahs || []).map(a => [a.numberInSurah, a]));
+      const ayahs = list.map(a => { const u = arMap.get(a.nomorAyat); return { num: a.nomorAyat, globalNum: u ? u.number : null, ar: formatAyahArabic(num, a.nomorAyat, u ? u.text : a.teksArab), tr: a.teksIndonesia }; });
       try { localStorage.setItem(cacheKey(num), JSON.stringify(ayahs)); } catch {}
       return ayahs;
     }
