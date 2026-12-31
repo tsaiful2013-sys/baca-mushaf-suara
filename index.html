@@ -716,7 +716,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.9</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.12</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -1295,10 +1295,10 @@
       }
       document.getElementById('deleteHistoryModal').classList.add('open');
     }
-    function openResumeHistoryMenu(kind, anchorEl) {
+    function openResumeHistoryMenu(kind, anchorEl, opts = {}) {
       const menu = document.getElementById('resumeHistoryMenu');
       if (!menu || !anchorEl) return;
-      if (activeHistoryDropdown === kind && !menu.classList.contains('hidden')) {
+      if (!opts.skipPushState && activeHistoryDropdown === kind && !menu.classList.contains('hidden')) {
         closeResumeHistoryMenu();
         return;
       }
@@ -1322,7 +1322,9 @@
           `;
         }).join('');
       }
-      try { history.pushState({ view: currentView, surah: currentSurah, histMenu: kind }, ''); } catch {}
+      if (!opts.skipPushState) {
+        try { history.pushState({ view: currentView, surah: currentSurah, histMenu: kind }, ''); } catch {}
+      }
       menu.innerHTML = `<div class="resume-history-head"><span>${headLabel}</span></div>${itemsHtml}`;
 
       const rect = anchorEl.getBoundingClientRect();
@@ -1334,6 +1336,7 @@
       if (left < 8) left = 8;
       menu.style.left = `${left}px`;
       menu.style.top = `${Math.min(rect.bottom + 6, window.innerHeight - 220)}px`;
+      if (typeof opts.scrollTop === 'number') menu.scrollTop = opts.scrollTop;
 
       menu.querySelectorAll('.resume-history-item').forEach((row) => {
         const idx = Number(row.dataset.idx);
@@ -1922,8 +1925,14 @@
     document.addEventListener('click', (e) => {
       const delM = document.getElementById('deleteHistoryModal');
       if (delM && delM.classList.contains('open')) return;
+      if (e.target.closest && e.target.closest('.delete-modal-card')) return;
       const menu = document.getElementById('resumeHistoryMenu');
-      if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target)) closeResumeHistoryMenu();
+      const cardSurah = document.getElementById('resumeCardSurah');
+      const cardMadinah = document.getElementById('resumeCardMadinah');
+      if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) &&
+          !(cardSurah && cardSurah.contains(e.target)) && !(cardMadinah && cardMadinah.contains(e.target))) {
+        closeResumeHistoryMenu();
+      }
     });
     document.getElementById('deleteHistoryModal').addEventListener('click', (e) => {
       if (e.target.id === 'deleteHistoryModal') {
@@ -1931,7 +1940,8 @@
         document.getElementById('deleteHistoryModal').classList.remove('open');
       }
     });
-    document.getElementById('btnConfirmDeleteHistory').onclick = () => {
+    document.getElementById('btnConfirmDeleteHistory').onclick = (e) => {
+      if (e) e.stopPropagation();
       if (!pendingDeleteItem) return;
       const { kind, index } = pendingDeleteItem;
       const key = kind === 'surah' ? KEY_SURAH_HISTORY : KEY_MADINAH_HISTORY;
@@ -1948,10 +1958,12 @@
       pendingDeleteItem = null;
       document.getElementById('deleteHistoryModal').classList.remove('open');
       renderResumeCard();
+      const menu = document.getElementById('resumeHistoryMenu');
+      const prevScroll = menu ? menu.scrollTop : 0;
       const anchor = document.getElementById(kind === 'surah' ? 'resumeCardSurah' : 'resumeCardMadinah');
       if (anchor) {
         activeHistoryDropdown = null;
-        openResumeHistoryMenu(kind, anchor);
+        openResumeHistoryMenu(kind, anchor, { skipPushState: true, scrollTop: prevScroll });
       }
     };
     document.getElementById('searchSurah').oninput = (e) => renderSurahGrid(e.target.value);
