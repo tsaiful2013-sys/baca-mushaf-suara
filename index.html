@@ -677,6 +677,17 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    @font-face {
+      font-family: 'UthmanicVer18';
+      src: url('./fonts/UthmanicHafs1Ver18.woff2') format('woff2'),
+           url('./fonts/UthmanicHafs1Ver18.ttf') format('truetype');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'UthmanicVer18TTF';
+      src: url('./fonts/UthmanicHafs1Ver18.ttf') format('truetype');
+      font-display: swap;
+    }
   </style>
 </head>
 <body data-theme="dark">
@@ -887,6 +898,8 @@
       <div class="setting-row">
         <div class="setting-head"><span>Font Arab</span></div>
         <select id="optArabicFont">
+          <option value="'UthmanicVer18', 'Noto Naskh Arabic', serif">UthmanicHafs1 Ver18 (WOFF2)</option>
+          <option value="'UthmanicVer18TTF', 'Noto Naskh Arabic', serif">UthmanicHafs1 Ver18 (TTF)</option>
           <option value="'Noto Naskh Arabic', 'Scheherazade New', 'Amiri', serif">Noto Naskh Arabic</option>
           <option value="'Scheherazade New', 'Noto Naskh Arabic', serif">Scheherazade New</option>
           <option value="'Amiri', 'Noto Naskh Arabic', serif">Amiri</option>
@@ -1026,7 +1039,7 @@
     const KEY_SETTINGS = 'bms_settings_v1';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
-      font: "'Noto Naskh Arabic', 'Scheherazade New', 'Amiri', serif",
+      font: "'UthmanicVer18', 'Noto Naskh Arabic', serif",
       ar: 30, tr: 15, qari: 'Alafasy_128kbps',
       qariVol: 1.0, transVol: 1.0,
       reverbPreset: 'room', reverbMix: 0.25, wordByWord: 'off', wbwSize: 12,
