@@ -799,7 +799,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.18</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.19</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -2331,6 +2331,7 @@
     const BMS_MADINAH = (() => {
       const TOTAL_PAGES = 604;
       const MADINAH_CACHE_NAME = 'bms-madinah-pages-v17';
+      const ONLINE_CACHE = 'bms-madinah-online-v1';
       const IDB_NAME = 'bms_madinah_db_v1';
       const IDB_STORE = 'handles';
       const KEY_LAST_MADINAH_PAGE = 'bms_madinah_last_page_v1';
@@ -2485,42 +2486,58 @@
         if (!validImg(blob)) throw new Error('bukan gambar');
         return blob;
       }
-      // Balapan 2 sumber sekaligus; unduhan lambat tidak diputus (batas 30 detik)
-      async function downloadPage(p) {
-        if (!repoMissing) {
-          try { return await fetchImage(repoPathFor(p)); } catch { repoMissing = true; }
-        }
-        const [a1260, a1024, jsd, raw, islamic, every] = buildMadinahMirrors(p);
-        for (const pair of [[jsd, a1024], [raw, a1260], [islamic, every]]) {
-          const ctrls = pair.map(() => new AbortController());
-          const timer = setTimeout(() => ctrls.forEach(c => c.abort()), 30000);
-          try {
-            const win = await Promise.any(pair.map((u, i) => fetchImage(u, ctrls[i].signal).then(blob => ({ blob, i }))));
-            ctrls.forEach((c, i) => { if (i !== win.i) c.abort(); });
-            return win.blob;
-          } catch {} finally { clearTimeout(timer); }
-        }
-        return null;
-      }
+      // v2.19: tampil langsung lewat <img> (tanpa CORS); salinan untuk disimpan diambil terpisah
+      const directUrls = new Map();
+      let saveQueue = Promise.resolve();
 
-      // Ambil satu halaman; salin ke folder bila bisa, lalu kosongkan memorinya
-      function getPage(p) {
-        if (loading.has(p)) return loading.get(p);
-        const job = (async () => {
-          const local = await findLocalFile(p);
-          if (local && local.size > 1000) { await memoryDelete(p); return { blob: local, from: 'Folder HP' }; }
-          let blob = await memoryGet(p), from = 'Memori';
-          if (!blob) { blob = await downloadPage(p); from = 'Online'; if (!blob) return null; await memoryPut(p, blob); }
-          if (await saveToFolder(p, blob)) { await memoryDelete(p); from += ' → tersimpan di folder'; }
-          return { blob, from };
-        })().finally(() => loading.delete(p));
-        loading.set(p, job);
-        return job;
+      const sourcesFor = (p) => {
+        const [a1260, a1024, jsd, raw, islamic, every] = buildMadinahMirrors(p);
+        const list = [a1024, a1260, islamic, every, jsd, raw];
+        if (!repoMissing) list.unshift(repoPathFor(p));
+        return list;
+      };
+      function loadChain(el, p) {
+        return new Promise((resolve) => {
+          const list = sourcesFor(p); let i = 0;
+          el.onload = () => { el.onload = el.onerror = null; directUrls.set(p, list[i]); resolve(list[i]); };
+          el.onerror = async () => {
+            const bad = list[i];
+            if (bad === repoPathFor(p)) { if (navigator.onLine !== false) repoMissing = true; }
+            else { try { await (await caches.open(ONLINE_CACHE)).delete(bad); } catch {} }
+            if (++i < list.length) el.src = list[i]; else { el.onload = el.onerror = null; resolve(null); }
+          };
+          el.src = list[0];
+        });
+      }
+      async function localPage(p) {
+        const file = await findLocalFile(p);
+        if (file && file.size > 1000) { await memoryDelete(p); return { blob: file, from: 'Folder HP' }; }
+        const blob = await memoryGet(p);
+        return blob ? { blob, from: 'Memori' } : null;
+      }
+      // Salinan yang bisa disimpan: hanya sumber ber-CORS, maksimal 8 detik
+      async function fetchCopy(p) {
+        const [, , jsd, raw] = buildMadinahMirrors(p);
+        const urls = [...new Set([directUrls.get(p), jsd, raw].filter(Boolean))];
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 8000);
+        try { return await Promise.any(urls.map(u => fetchImage(u, ctrl.signal))); }
+        catch { return null; }
+        finally { clearTimeout(timer); ctrl.abort(); }
+      }
+      function queueSave(p) {
+        if (!dirHandle) return;
+        saveQueue = saveQueue.then(async () => {
+          if (!(await canWrite()) || await findLocalFile(p)) return;
+          let blob = await memoryGet(p);
+          if (!blob) { blob = await fetchCopy(p); if (!blob) return; await memoryPut(p, blob); }
+          if (await saveToFolder(p, blob)) { await memoryDelete(p); updateFolderLabel(`Tersimpan di folder · Hal ${p}`); }
+        }).catch(() => {});
       }
 
       function setSlot(id, p) {
         const el = document.getElementById(id); if (!el) return;
-        const url = objectUrls.get(p);
+        const url = objectUrls.get(p) || directUrls.get(p);
         el.style.visibility = url ? 'visible' : 'hidden';
         if (!url) el.removeAttribute('src'); else if (el.getAttribute('src') !== url) el.src = url;
       }
@@ -2529,10 +2546,13 @@
       async function prefetchAround(center) {
         await Promise.all([center + 1, center + 2, center - 1, center - 2].map(async (p) => {
           if (p < 1 || p > TOTAL_PAGES) return;
-          const got = await getPage(p).catch(() => null);
-          if (!got || Math.abs(p - currentPage) > CACHE_WINDOW) return;
-          if (!objectUrls.has(p)) setObjUrl(p, got.blob);
+          if (!objectUrls.has(p)) {
+            const got = await localPage(p);
+            if (got) setObjUrl(p, got.blob);
+            else if (!(await loadChain(new Image(), p))) return;
+          }
           syncSlots();
+          queueSave(p);
         }));
       }
 
@@ -2541,26 +2561,41 @@
         currentPage = p; saveLastPage(p);
         const img = document.getElementById('madinahPageImg');
         if (!img) return;
-        const show = (url) => { clearMadinahNotice(); img.style.display = 'block'; img.style.opacity = '1'; img.style.transform = 'none'; if (img.getAttribute('src') !== url) img.src = url; };
+        clearMadinahNotice();
+        img.style.display = 'block'; img.style.opacity = '1'; img.style.transform = 'none';
         img.onload = img.onerror = null;
-        if (objectUrls.has(p)) show(objectUrls.get(p)); else img.removeAttribute('src');
+        const known = objectUrls.get(p) || directUrls.get(p);
+        if (known) img.src = known; else img.removeAttribute('src');
         syncSlots();
-        const got = await getPage(p).catch(() => null);
+        const got = await localPage(p);
         if (currentPage !== p) return;
         if (got) {
           if (!objectUrls.has(p)) setObjUrl(p, got.blob);
-          show(objectUrls.get(p));
+          if (img.getAttribute('src') !== objectUrls.get(p)) img.src = objectUrls.get(p);
           updateFolderLabel(`${got.from} · Hal ${p}`);
-        } else if (!objectUrls.has(p)) {
-          img.style.display = 'none';
-          setMadinahNotice(`Halaman ${p} belum dapat dimuat. Periksa internet atau pilih folder di Pengaturan.`, p);
+        } else if (!known) {
+          updateFolderLabel(`Online · Hal ${p}`);
+          const url = await loadChain(img, p);
+          if (currentPage !== p) return;
+          if (!url) {
+            img.style.display = 'none';
+            setMadinahNotice(`Halaman ${p} belum dapat dimuat. Periksa internet atau pilih folder di Pengaturan.`, p);
+          }
         }
         pruneWindow(p);
+        queueSave(p);
         prefetchAround(p);
       }
 
       async function saveMemoryManually() {
         let cache, keys = [];
+        const seen = new Set(directUrls.keys());
+        try { for (const r of await (await caches.open(ONLINE_CACHE)).keys()) { const m = r.url.match(/page(\d+)\.png/); if (m) seen.add(Number(m[1])); } } catch {}
+        updateFolderLabel('Menyiapkan salinan...');
+        for (const p of seen) {
+          if (await findLocalFile(p) || await memoryGet(p)) continue;
+          const blob = await fetchCopy(p); if (blob) await memoryPut(p, blob);
+        }
         try { cache = await caches.open(MADINAH_CACHE_NAME); keys = await cache.keys(); } catch {}
         if (!keys.length) return updateFolderLabel('Memori kosong, tidak ada yang perlu disimpan');
         const toFolder = await canWrite(true);
@@ -2583,6 +2618,7 @@
       }
 
       function cleanupAll(clearCache = false) {
+        if (clearCache && 'caches' in window) { directUrls.clear(); caches.delete('bms-madinah-online-v1').catch(() => {}); }
         for (const [, url] of objectUrls.entries()) URL.revokeObjectURL(url);
         objectUrls.clear();
         const img = document.getElementById('madinahPageImg'); if (img) img.removeAttribute('src');
