@@ -627,6 +627,18 @@
       }
     }
 
+    body.in-madinah-fs.mushaf-rotated #madinahView {
+      position: fixed; top: 0; left: 100vw; z-index: 40; display: block;
+      width: 100vh; height: 100vw; min-height: 0; max-width: none;
+      left: 100dvw; width: 100dvh; height: 100dvw;
+      transform: rotate(90deg); transform-origin: 0 0;
+      overflow-x: hidden; overflow-y: auto; background: var(--bg);
+    }
+    body.mushaf-rotated #madinahView, body.mushaf-rotated #madinahView * { touch-action: none !important; }
+    body.in-madinah-fs.mushaf-rotated #madinahView .madinah-canvas-wrap { width: 100%; max-width: 100%; min-height: 0; padding: 0 !important; }
+    body.in-madinah-fs.mushaf-rotated #madinahView .madinah-canvas-wrap img { width: 100%; max-width: 100%; height: auto; max-height: none; }
+    body.mushaf-rotated #madinahView .madinah-fs-bottom { position: sticky; }
+
     /* Resume History Dropdowns & Long-Press Delete Pop-up */
     .resume-card { position: relative; user-select: none; -webkit-user-select: none; }
     .resume-history-menu {
@@ -799,7 +811,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.22</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.23</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -2522,7 +2534,7 @@
       }
       async function localPage(p) {
         const file = await findLocalFile(p);
-        if (file && file.size > 1000) { await memoryDelete(p); return { blob: file, from: 'Folder HP' }; }
+        if (file && file.size > 1000) return { blob: file, from: 'Folder HP' };
         const blob = await memoryGet(p);
         return blob ? { blob, from: 'Memori' } : null;
       }
@@ -2537,12 +2549,15 @@
         finally { clearTimeout(timer); ctrl.abort(); }
       }
       function queueSave(p) {
-        if (!dirHandle) return;
         saveQueue = saveQueue.then(async () => {
-          if (!(await canWrite()) || await findLocalFile(p)) return;
+          if (await findLocalFile(p)) return;
           let blob = await memoryGet(p);
-          if (!blob) { blob = await fetchCopy(p); if (!blob) return; await memoryPut(p, blob); }
-          if (await saveToFolder(p, blob)) { await memoryDelete(p); updateFolderLabel(`Tersimpan di folder · Hal ${p}`); }
+          if (!blob) {
+            blob = await fetchCopy(p); if (!blob) return;
+            await memoryPut(p, blob);
+            try { await (await caches.open(ONLINE_CACHE)).delete(directUrls.get(p) || ''); } catch {}
+          }
+          if (await saveToFolder(p, blob)) updateFolderLabel(`Tersimpan di folder · Hal ${p}`);
         }).catch(() => {});
       }
 
@@ -2624,6 +2639,12 @@
         }
         if (!toFolder && done.length && confirm(`Cek folder Download. Apakah ${done.length} file sudah tersimpan? OK = kosongkan memori.`)) {
           for (const req of done) await cache.delete(req);
+        }
+        if (toFolder) {
+          try {
+            const online = await caches.open(ONLINE_CACHE);
+            for (const r of await online.keys()) { const m = r.url.match(/page(\d+)\.png/); if (m && await findLocalFile(Number(m[1]))) await online.delete(r); }
+          } catch {}
         }
         updateFolderLabel(`Disimpan ${ok} dari ${keys.length} halaman`);
       }
@@ -2889,21 +2910,19 @@
         }
       }
 
-      let landscapeLocked = false;
-      function unlockLandscape() {
-        if (!landscapeLocked) return;
-        landscapeLocked = false;
-        try { screen.orientation.unlock(); } catch {}
-        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      // v2.23: lanskap dengan memutar tampilan (tidak tergantung izin/rotasi HP)
+      const isRotated = () => document.body.classList.contains('mushaf-rotated');
+      function setRotated(on) {
+        document.body.classList.toggle('mushaf-rotated', on);
+        const b = document.getElementById('btnMadinahRotate'); if (b) b.textContent = on ? '⟳ Tegak' : '⟳ Putar';
+        const v = document.getElementById('madinahView'); if (v) v.scrollTop = 0;
       }
-      async function toggleLandscape() {
-        if (landscapeLocked && document.fullscreenElement) return unlockLandscape();
-        try {
-          if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
-          await screen.orientation.lock('landscape');
-          landscapeLocked = true;
-        } catch { setMadinahQariStatus('Layar tidak bisa diputar di perangkat ini'); }
+      function unlockLandscape() { if (isRotated()) setRotated(false); }
+      function toggleLandscape() {
+        if (window.innerWidth > window.innerHeight) return setRotated(false);
+        setRotated(!isRotated());
       }
+      window.addEventListener('resize', () => { if (window.innerWidth > window.innerHeight) unlockLandscape(); });
 
       function exitToFrontpage() {
         unlockLandscape();
@@ -2919,6 +2938,7 @@
       }
 
       async function init() {
+        try { navigator.storage?.persist?.().catch(() => {}); } catch {}
         dirHandle = await loadHandle();
         document.getElementById('tabModeSurah').onclick = () => setMode('surah');
         document.getElementById('tabModeMadinah').onclick = () => setMode('madinah');
@@ -3011,16 +3031,19 @@
         const swipeWrap = document.getElementById('madinahSwipeWrap');
         if (swipeWrap) {
           swipeWrap.querySelectorAll('img').forEach(im => { im.draggable = false; });
-          let sx = 0, sy = 0, active = false, lockedHoriz = false;
+          let sx = 0, sy = 0, active = false, lockedHoriz = false, startScroll = 0;
+          const view = document.getElementById('madinahView');
+          const point = (t) => isRotated() ? { x: t.clientY, y: -t.clientX } : { x: t.clientX, y: t.clientY };
           swipeWrap.addEventListener('touchstart', (e) => {
             const t = e.changedTouches[0];
-            sx = t.clientX; sy = t.clientY; active = true; lockedHoriz = false;
+            const q = point(t); sx = q.x; sy = q.y; startScroll = view.scrollTop; active = true; lockedHoriz = false;
           }, { passive: true });
           swipeWrap.addEventListener('touchmove', (e) => {
             if (!active) return;
             const t = e.changedTouches[0];
-            const dx = t.clientX - sx, dy = t.clientY - sy;
+            const q = point(t), dx = q.x - sx, dy = q.y - sy;
             if (!lockedHoriz && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) lockedHoriz = true;
+            if (!lockedHoriz && isRotated()) view.scrollTop = startScroll - dy;
             if (lockedHoriz && !isSlidingMadinah) {
               const track = document.getElementById('madinahCarouselTrack');
               if (track) {
@@ -3033,7 +3056,7 @@
             if (!active) return;
             active = false;
             const t = e.changedTouches[0];
-            const dx = t.clientX - sx, dy = t.clientY - sy;
+            const q = point(t), dx = q.x - sx, dy = q.y - sy;
             const track = document.getElementById('madinahCarouselTrack');
             if (lockedHoriz && Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.05 && !isSlidingMadinah) {
               if (dx > 0 && currentPage < TOTAL_PAGES) { slideToPage(currentPage + 1, 'next'); return; }

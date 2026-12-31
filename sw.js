@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mushaf-madinah-v22';
+const CACHE_NAME = 'mushaf-madinah-v23';
 const MADINAH_PAGE_CACHE = 'bms-madinah-pages-v17';
 const ONLINE_CACHE = 'bms-madinah-online-v1';
 const PAGE_URL = /(android\.quran\.com\/data\/|cdn\.islamic\.network\/quran\/images\/|everyayah\.com\/data\/QuranPages|quran\.com-images)/;
@@ -50,7 +50,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   const isSameOrigin = url.origin === self.location.origin;
 
-  // Gambar halaman online: cache dulu, simpan maksimal 30 halaman
+  // Gambar halaman online: cache dulu, simpan maksimal 100 halaman
   if (req.destination === 'image' && PAGE_URL.test(req.url)) {
     event.respondWith(caches.open(ONLINE_CACHE).then(async (cache) => {
       const hit = await cache.match(req.url);
@@ -60,7 +60,7 @@ self.addEventListener('fetch', (event) => {
         const copy = res.clone();
         event.waitUntil(cache.put(req.url, copy)
           .then(() => cache.keys())
-          .then((k) => Promise.all(k.slice(0, -30).map((r) => cache.delete(r))))
+          .then((k) => Promise.all(k.slice(0, -100).map((r) => cache.delete(r))))
           .catch(() => {}));
       }
       return res;
