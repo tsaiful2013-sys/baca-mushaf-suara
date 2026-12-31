@@ -1,7 +1,7 @@
-const CACHE_NAME = 'mushaf-madinah-v23';
+const CACHE_NAME = 'mushaf-madinah-v24';
 const MADINAH_PAGE_CACHE = 'bms-madinah-pages-v17';
 const ONLINE_CACHE = 'bms-madinah-online-v1';
-const PAGE_URL = /(android\.quran\.com\/data\/|cdn\.islamic\.network\/quran\/images\/|everyayah\.com\/data\/QuranPages|quran\.com-images)/;
+const PAGE_URL = /(android\.quran\.com\/data\/|cdn\.islamic\.network\/quran\/images\/|everyayah\.com\/data\/QuranPages|quran\.com-images|abarizqon\/quran-pages-images)/;
 const ASSETS = [
   './',
   './index.html',
@@ -50,12 +50,14 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   const isSameOrigin = url.origin === self.location.origin;
 
-  // Gambar halaman online: cache dulu, simpan maksimal 100 halaman
-  if (req.destination === 'image' && PAGE_URL.test(req.url)) {
+  // Gambar halaman online: cache dulu (maks 100). Salinan yang bisa dibaca diutamakan
+  if (PAGE_URL.test(req.url)) {
+    const forImage = req.destination === 'image';
     event.respondWith(caches.open(ONLINE_CACHE).then(async (cache) => {
       const hit = await cache.match(req.url);
-      if (hit) return hit;
-      const res = await fetch(req);
+      if (hit && (forImage || hit.type !== 'opaque')) return hit;
+      if (!forImage) return fetch(req.url, { mode: 'cors', cache: 'no-cache' });
+      const res = await fetch(req.url, { mode: 'cors' }).then((r) => r.ok ? r : fetch(req)).catch(() => fetch(req));
       if (res.ok || res.type === 'opaque') {
         const copy = res.clone();
         event.waitUntil(cache.put(req.url, copy)

@@ -628,16 +628,20 @@
     }
 
     body.in-madinah-fs.mushaf-rotated #madinahView {
-      position: fixed; top: 0; left: 100vw; z-index: 40; display: block;
-      width: 100vh; height: 100vw; min-height: 0; max-width: none;
-      left: 100dvw; width: 100dvh; height: 100dvw;
+      position: fixed !important; top: 0 !important; left: 100vw !important; z-index: 40; display: block !important;
+      width: 100vh !important; max-width: none !important; min-width: 0 !important; height: 100vw !important; min-height: 0 !important;
+      left: 100dvw !important; width: 100dvh !important; height: 100dvw !important;
       transform: rotate(90deg); transform-origin: 0 0;
-      overflow-x: hidden; overflow-y: auto; background: var(--bg);
+      overflow-x: hidden !important; overflow-y: auto !important; background: var(--bg);
     }
+    body.in-madinah-fs.mushaf-rotated.mushaf-rot-right #madinahView { top: 100vh !important; left: 0 !important; top: 100dvh !important; transform: rotate(-90deg); }
     body.mushaf-rotated #madinahView, body.mushaf-rotated #madinahView * { touch-action: none !important; }
     body.in-madinah-fs.mushaf-rotated #madinahView .madinah-canvas-wrap { width: 100%; max-width: 100%; min-height: 0; padding: 0 !important; }
     body.in-madinah-fs.mushaf-rotated #madinahView .madinah-canvas-wrap img { width: 100%; max-width: 100%; height: auto; max-height: none; }
     body.mushaf-rotated #madinahView .madinah-fs-bottom { position: sticky; }
+
+    button.pressed { background: #d4a843 !important; color: #111 !important; }
+    #bmsToast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); z-index: 9999; max-width: 86vw; padding: 10px 14px; border-radius: 10px; background: #222; color: #fff; font-size: 13px; text-align: center; }
 
     /* Resume History Dropdowns & Long-Press Delete Pop-up */
     .resume-card { position: relative; user-select: none; -webkit-user-select: none; }
@@ -811,7 +815,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.23</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.24</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -869,7 +873,6 @@
           <span class="madinah-fs-meta" id="madinahFsTitle">Hal 1 · Al-Fatihah</span>
         </div>
         <div style="display:flex;align-items:center;gap:5px;flex:0 0 auto;">
-          <button type="button" id="btnMadinahRotate" aria-label="Putar layar">⟳ Putar</button>
           <button type="button" id="btnMadinahJump">Lompat ke...</button>
           <button type="button" id="btnMadinahSettings">⚙</button>
         </div>
@@ -2456,11 +2459,19 @@
         const btnS = document.getElementById('btnOpenSettingsMadinah'); if (btnS) btnS.onclick = () => openSettingsModal();
       }
       function clearMadinahNotice() { const box = document.getElementById('madinahNoticeBox'); if (box) box.remove(); }
+      let toastTimer = null;
+      function toast(text) {
+        updateFolderLabel(text);
+        let t = document.getElementById('bmsToast');
+        if (!t) { t = document.createElement('div'); t.id = 'bmsToast'; document.body.appendChild(t); }
+        t.textContent = text; t.style.display = 'block';
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3500);
+      }
       function updateFolderLabel(text) { const el = document.getElementById('madinahFolderLabel'); if (el && text) el.textContent = text; }
 
       /* v2.18: folder HP -> memori aplikasi -> online */
       const loading = new Map();
-      let repoMissing = false, askedPermission = false;
+      let repoMissing = false;
       const validImg = (b) => b && b.size > 1000 && (!b.type || b.type.startsWith('image/'));
 
       async function canWrite(ask = false) {
@@ -2513,9 +2524,10 @@
       const directUrls = new Map();
       let saveQueue = Promise.resolve();
 
+      const corsFor = (p) => `https://cdn.jsdelivr.net/gh/abarizqon/quran-pages-images@main/madani-hd/page${String(p).padStart(3, '0')}.png`;
       const sourcesFor = (p) => {
         const [a1260, a1024, jsd, raw, islamic, every] = buildMadinahMirrors(p);
-        const list = [a1024, a1260, islamic, every, jsd, raw];
+        const list = [corsFor(p), a1024, a1260, islamic, every, jsd, raw];
         if (!repoMissing) list.unshift(repoPathFor(p));
         return list;
       };
@@ -2541,7 +2553,7 @@
       // Salinan yang bisa disimpan: hanya sumber ber-CORS, maksimal 8 detik
       async function fetchCopy(p) {
         const [, , jsd, raw] = buildMadinahMirrors(p);
-        const urls = [...new Set([directUrls.get(p), jsd, raw].filter(Boolean))];
+        const urls = [...new Set([corsFor(p), directUrls.get(p), jsd, raw].filter(Boolean))];
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 8000);
         try { return await Promise.any(urls.map(u => fetchImage(u, ctrl.signal))); }
@@ -2614,21 +2626,23 @@
       }
 
       async function saveMemoryManually() {
+        toast('Memeriksa memori...');
+        const toFolder = await canWrite(true); // diminta saat tombol baru ditekan
+        if (dirHandle && !toFolder) return toast('Izin tulis folder ditolak; memori tidak diubah');
         let cache, keys = [];
         const seen = new Set(directUrls.keys());
         try { for (const r of await (await caches.open(ONLINE_CACHE)).keys()) { const m = r.url.match(/page(\d+)\.png/); if (m) seen.add(Number(m[1])); } } catch {}
-        updateFolderLabel('Menyiapkan salinan...');
+        toast('Menyiapkan salinan...');
         for (const p of seen) {
           if (await findLocalFile(p) || await memoryGet(p)) continue;
           const blob = await fetchCopy(p); if (blob) await memoryPut(p, blob);
         }
         try { cache = await caches.open(MADINAH_CACHE_NAME); keys = await cache.keys(); } catch {}
-        if (!keys.length) return updateFolderLabel('Memori kosong, tidak ada yang perlu disimpan');
-        const toFolder = await canWrite(true);
-        if (dirHandle && !toFolder) return updateFolderLabel('Izin tulis folder ditolak; memori tidak diubah');
+        if (!keys.length) return toast('Memori kosong, tidak ada yang perlu disimpan');
         let ok = 0; const done = [];
         for (const req of keys) {
           const m = req.url.match(/page-(\d{3})\.webp/); if (!m) continue;
+          toast(`Menyimpan halaman ${Number(m[1])}...`);
           const p = Number(m[1]), blob = await memoryGet(p); if (!blob) continue;
           if (toFolder) { if (await saveToFolder(p, blob)) { await cache.delete(req); ok++; } continue; }
           const a = document.createElement('a');
@@ -2646,7 +2660,7 @@
             for (const r of await online.keys()) { const m = r.url.match(/page(\d+)\.png/); if (m && await findLocalFile(Number(m[1]))) await online.delete(r); }
           } catch {}
         }
-        updateFolderLabel(`Disimpan ${ok} dari ${keys.length} halaman`);
+        toast(`Disimpan ${ok} dari ${keys.length} halaman`);
       }
 
       function cleanupAll(clearCache = false) {
@@ -2910,19 +2924,28 @@
         }
       }
 
-      // v2.23: lanskap dengan memutar tampilan (tidak tergantung izin/rotasi HP)
-      const isRotated = () => document.body.classList.contains('mushaf-rotated');
-      function setRotated(on) {
-        document.body.classList.toggle('mushaf-rotated', on);
-        const b = document.getElementById('btnMadinahRotate'); if (b) b.textContent = on ? '⟳ Tegak' : '⟳ Putar';
+      // v2.24: lanskap otomatis mengikuti kemiringan HP (kiri atau kanan)
+      let rotation = 0, wanted = 0, wantedSince = 0; // 90 = atas HP ke kiri, -90 = ke kanan
+      const isRotated = () => rotation !== 0;
+      function setRotation(r) {
+        if (r === rotation) return;
+        rotation = r;
+        document.body.classList.toggle('mushaf-rotated', r !== 0);
+        document.body.classList.toggle('mushaf-rot-right', r === -90);
         const v = document.getElementById('madinahView'); if (v) v.scrollTop = 0;
       }
-      function unlockLandscape() { if (isRotated()) setRotated(false); }
-      function toggleLandscape() {
-        if (window.innerWidth > window.innerHeight) return setRotated(false);
-        setRotated(!isRotated());
-      }
-      window.addEventListener('resize', () => { if (window.innerWidth > window.innerHeight) unlockLandscape(); });
+      function unlockLandscape() { setRotation(0); }
+      window.addEventListener('devicemotion', (e) => {
+        const g = e.accelerationIncludingGravity;
+        if (!g || g.x === null) return;
+        if (viewMode !== 'madinah' || window.innerWidth > window.innerHeight) return setRotation(0);
+        let next = null;
+        if (Math.abs(g.x) > 7 && Math.abs(g.y) < 5) next = g.x > 0 ? 90 : -90;
+        else if (g.y > 7) next = 0;
+        if (next === null) return;
+        if (next !== wanted) { wanted = next; wantedSince = Date.now(); }
+        else if (Date.now() - wantedSince > 400) setRotation(next);
+      });
 
       function exitToFrontpage() {
         unlockLandscape();
@@ -2938,6 +2961,10 @@
       }
 
       async function init() {
+        document.addEventListener('click', (e) => {
+          const b = e.target.closest && e.target.closest('button'); if (!b) return;
+          b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 300);
+        }, true);
         try { navigator.storage?.persist?.().catch(() => {}); } catch {}
         dirHandle = await loadHandle();
         document.getElementById('tabModeSurah').onclick = () => setMode('surah');
@@ -2946,7 +2973,6 @@
         document.getElementById('btnMadinahExit').onclick = () => { exitToFrontpage(); };
         const qariBtn = document.getElementById('btnMadinahQari');
         if (qariBtn) qariBtn.onclick = toggleMadinahQari;
-        document.getElementById('btnMadinahRotate').onclick = toggleLandscape;
         document.getElementById('btnMadinahJump').onclick = () => openJumpModal('jump');
         document.getElementById('btnMadinahSettings').onclick = () => openSettingsModal();
         document.getElementById('btnMarkMadinah').onclick = () => {
@@ -2960,7 +2986,6 @@
         };
 
         document.getElementById('btnSaveMadinahMemory').onclick = () => saveMemoryManually();
-        document.addEventListener('click', () => { if (!askedPermission && dirHandle && viewMode === 'madinah') { askedPermission = true; canWrite(true).then(ok => { if (ok) openPage(currentPage); }); } });
         document.getElementById('btnClearMadinahLocal').onclick = () => cleanupAll(true);
         document.getElementById('btnPickMadinahFiles').onclick = () => {
           const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,.svg,image/svg+xml'; inp.multiple = true;
@@ -3033,7 +3058,7 @@
           swipeWrap.querySelectorAll('img').forEach(im => { im.draggable = false; });
           let sx = 0, sy = 0, active = false, lockedHoriz = false, startScroll = 0;
           const view = document.getElementById('madinahView');
-          const point = (t) => isRotated() ? { x: t.clientY, y: -t.clientX } : { x: t.clientX, y: t.clientY };
+          const point = (t) => rotation === 90 ? { x: t.clientY, y: -t.clientX } : rotation === -90 ? { x: -t.clientY, y: t.clientX } : { x: t.clientX, y: t.clientY };
           swipeWrap.addEventListener('touchstart', (e) => {
             const t = e.changedTouches[0];
             const q = point(t); sx = q.x; sy = q.y; startScroll = view.scrollTop; active = true; lockedHoriz = false;
