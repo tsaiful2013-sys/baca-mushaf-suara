@@ -220,7 +220,7 @@
     .word-loading { width: 100%; text-align: right; direction: ltr; font-size: 12px; color: var(--muted); padding: 2px 0; }
     .translation { font-size: var(--trans-size); line-height: 1.6; color: var(--text); margin-bottom: 12px; }
     .ayah-actions { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
-    .ayah-actions button { flex: 1 1 auto; padding: 8px 8px; font-size: 11.5px; white-space: nowrap; }
+    .ayah-actions button { flex: 1 1 auto; padding: 8px 4px; font-size: 11px; line-height: 1.2; }
     .status-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-align: center; color: var(--muted); margin-bottom: 12px; }
 
     .dock {
@@ -802,6 +802,9 @@
     .bms-ayah-layer * { opacity: 1 !important; fill-opacity: 1 !important; filter: none !important; mask: none !important; mix-blend-mode: normal !important; }
     .bms-ayah-layer .ayahPolygon, .bms-ayah-layer .ayahPolygon * { visibility: visible; fill: transparent !important; stroke: none !important; pointer-events: all; cursor: pointer; }
     .bms-ayah-layer .ayahPolygon.sel, .bms-ayah-layer .ayahPolygon.sel * { fill: rgba(224,170,40,.30) !important; }
+    #bmsRow { flex: 1; display: flex; min-height: 0; }
+    #bmsVol { width: 38px; margin-right: -14px; flex: none; touch-action: none; user-select: none; -webkit-user-select: none; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #d4a843; writing-mode: vertical-rl; }
+    #bmsToast { z-index: 9100 !important; }
     #bmsShade { position: fixed; inset: 0; z-index: 8998; }
     #bmsShade.dim { background: rgba(0,0,0,.4); }
     #bmsMenu, #bmsPanel { position: fixed; z-index: 9000; background: #1d1c18; color: #f3efe4; border: 1px solid #d4a843; }
@@ -846,7 +849,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.33</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.34</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -899,7 +902,7 @@
           <span id="madinahFsTitle">Al-Fatihah</span>
           <span id="madinahJuz"></span>
         </div>
-        <span class="madinah-ver">v2.33</span>
+        <span class="madinah-ver">v2.34</span>
         <button type="button" id="btnMadinahSettings" aria-label="Pengaturan">⚙</button>
       </div>
 
@@ -1794,6 +1797,7 @@
             <div class="ayah-actions">
               <button class="gold" onclick="event.stopPropagation(); speakAyah(${idx})">Baca Terjemah</button>
               <button onclick="event.stopPropagation(); playQariAyah(${idx})">Qari Ayat</button>
+              <button onclick="event.stopPropagation(); BMS_MADINAH.tafsirAyat(${currentSurah}, ${a.num})">Tafsir</button>
               <button onclick="event.stopPropagation(); setLastRead(${currentSurah}, ${a.num})">Tandai akhir bacaan</button>
             </div>
           </article>`;
@@ -2636,7 +2640,8 @@
       const SLUG = { saadi: 'id-tafsir-as-saadi', jalalain: 'in-tafsir-jalalayn', katsir: 'ar-tafsir-ibn-kathir' };
       let ui = null, sel = null, sheetReq = 0, skipPop = false, lastTab = 'kemenag';
       const $u = (id) => document.getElementById(id);
-      const depth = () => !ui || $u('bmsMenu').hidden && $u('bmsPanel').hidden ? 0 : $u('bmsPanel').hidden ? 1 : 2;
+      let direct = false;
+      const depth = () => !ui || $u('bmsMenu').hidden && $u('bmsPanel').hidden ? 0 : $u('bmsPanel').hidden || direct ? 1 : 2;
       /* Baca tafsir dengan TTS bawaan aplikasi, dipotong per kalimat (maks 190 huruf) */
       let readSession = null;
       const readBtn = () => document.querySelector('#bmsTabs [data-a="read"]');
@@ -2693,11 +2698,34 @@
       }, true);
       const playLabel = () => { const b = document.querySelector('#bmsMenu [data-a="play"]'); if (b) b.textContent = tapAudio.paused ? 'Putar Qari' : 'Hentikan'; };
       tapAudio.onplay = tapAudio.onpause = tapAudio.onended = playLabel;
+      /* Volume baca: geser naik/turun di tepi kanan box (tanpa slider) */
+      function setupVolumeSwipe(zone) {
+        let startY = null, startVol = 1, timer = null;
+        zone.addEventListener('pointerdown', (e) => {
+          startY = e.clientY; startVol = Number(settings.transVol ?? 1);
+          zone.setPointerCapture(e.pointerId); clearTimeout(timer);
+        });
+        zone.addEventListener('pointermove', (e) => {
+          if (startY === null || Math.abs(e.clientY - startY) < 6 && !zone.textContent) return;
+          const v = Math.min(1, Math.max(0.05, startVol + (startY - e.clientY) / (zone.clientHeight * 0.6)));
+          settings.transVol = Math.round(v * 20) / 20;
+          applyReverbGain();
+          zone.textContent = `Volume ${Math.round(settings.transVol * 100)}%`;
+        });
+        const end = () => {
+          if (startY === null) return;
+          startY = null;
+          if (zone.textContent) applySettings();
+          timer = setTimeout(() => { zone.textContent = ''; }, 900);
+        };
+        zone.addEventListener('pointerup', end);
+        zone.addEventListener('pointercancel', end);
+      }
       function buildUI() {
         ui = document.createElement('div');
         ui.innerHTML = '<div id="bmsShade" hidden></div><div id="bmsMenu" hidden><button type="button" data-a="tr">Terjemah</button><button type="button" data-a="play">Putar Qari</button><button type="button" data-a="tafsir">Tafsir</button></div>'
           + '<div id="bmsPanel" hidden><div id="bmsHead"><b></b><button type="button" data-a="back" aria-label="Kembali">✕</button></div><div id="bmsTabs">'
-          + Object.entries(TAFSIR).map(([k, v]) => `<button type="button" data-tab="${k}">${v}</button>`).join('') + '<button type="button" data-a="read">🔊 Baca</button></div><div id="bmsBody"></div></div>';
+          + Object.entries(TAFSIR).map(([k, v]) => `<button type="button" data-tab="${k}">${v}</button>`).join('') + '<button type="button" data-a="read">🔊 Baca</button></div><div id="bmsRow"><div id="bmsBody"></div><div id="bmsVol" aria-label="Volume baca: geser naik turun"></div></div></div>';
         ui.onclick = (e) => {
           const { a, tab } = e.target.dataset;
           if (e.target.id === 'bmsShade') hideSheet();
@@ -2708,6 +2736,7 @@
           else if (a) openPanel(a);
         };
         document.body.appendChild(ui);
+        setupVolumeSwipe($u('bmsVol'));
       }
       function placeMenu() {
         const menu = $u('bmsMenu'), img = $u('madinahPageImg').getBoundingClientRect();
@@ -2722,7 +2751,7 @@
       }
       function openSheet(s, a) {
         if (!ui) buildUI();
-        tapAudio.pause(); sel = { s, a };
+        tapAudio.pause(); sel = { s, a }; direct = false;
         $u('bmsShade').hidden = $u('bmsMenu').hidden = false; $u('bmsShade').classList.remove('dim');
         history.pushState({ ...history.state, modal: 'ayah' }, '');
         playLabel(); placeMenu();
@@ -2733,6 +2762,12 @@
         $u('bmsHead').querySelector('b').textContent = `${kind === 'tr' ? 'Terjemah' : 'Tafsir'} ${SURAHS.find(x => x[0] === sel.s)?.[1] || sel.s} · Ayat ${sel.a}`;
         $u('bmsTabs').hidden = kind === 'tr';
         showText(kind === 'tr' ? 'tr' : lastTab);
+      }
+      function tafsirAyat(s, a) {
+        if (!ui) buildUI();
+        sel = { s, a }; direct = true;
+        $u('bmsShade').hidden = false;
+        openPanel('tafsir');
       }
       async function loadTafsir(kind, s, a) {
         const key = `${kind}:${s}:${a}`;
@@ -3299,7 +3334,7 @@
         window.addEventListener('pagehide', () => cleanupAll(false));
       }
 
-      return { init, openPage, setMode, exitToFrontpage, cleanupAll };
+      return { init, openPage, setMode, exitToFrontpage, cleanupAll, tafsirAyat };
     })();
     let posTimer = null;
     window.addEventListener('scroll', () => {
