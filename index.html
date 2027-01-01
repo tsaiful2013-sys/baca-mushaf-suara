@@ -638,6 +638,13 @@
     #madinahQariStatus, #madinahLastReadBadge, #btnJump { display: none !important; }
     .madinah-ver { font-size: 9px; opacity: .6; white-space: nowrap; }
 
+    /* v2.29: pengaturan penuh ke atas, ukuran huruf bertingkat */
+    #settingsModal .modal-panel { height: 100%; height: 100dvh; max-height: 100% !important; border-radius: 0; box-sizing: border-box; overflow-y: auto; }
+    #settingsModal .modal-panel-sticky-head > div:first-child { font-size: 20px; }
+    #settingsModal .section-label { font-size: 17px; margin-top: 10px; }
+    #settingsModal .setting-head { font-size: 14.5px; font-weight: 600; }
+    #settingsModal select, #settingsModal .setting-head span[id^="val"] { font-size: 13px; font-weight: 400; }
+
     /* Resume History Dropdowns & Long-Press Delete Pop-up */
     .resume-card { position: relative; user-select: none; -webkit-user-select: none; }
     .resume-history-menu {
@@ -810,7 +817,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.27</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.29</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -878,7 +885,7 @@
       <div class="madinah-fs-bottom">
         <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;">
           <button type="button" id="btnMadinahSettings" aria-label="Pengaturan">⚙</button>
-          <span class="madinah-ver">v2.27</span>
+          <span class="madinah-ver">v2.29</span>
           <span id="madinahPageNum">Hal 1</span>
           <span class="madinah-qari-status" id="madinahQariStatus">Qari Halaman: Siap</span>
           <span class="hint" id="madinahLastReadBadge" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Belum ditandai</span>
@@ -2629,8 +2636,22 @@
         }
       }
 
+      // v2.28: maju = mulai dari atas; mundur = kembali ke posisi terakhir halaman itu
+      const scrollMemory = new Map();
+      const scrollers = () => [document.scrollingElement, document.getElementById('madinahView'), document.getElementById('madinahSwipeWrap')].filter(Boolean);
+      function scrollForPageChange(p) {
+        if (p === currentPage) return;
+        scrollMemory.set(currentPage, scrollers().map(el => el.scrollTop));
+        const target = p < currentPage ? scrollMemory.get(p) : null;
+        const apply = () => { if (currentPage === p) scrollers().forEach((el, i) => el.scrollTo({ top: target ? target[i] : 0, behavior: 'instant' })); };
+        const img = document.getElementById('madinahPageImg');
+        img?.addEventListener('load', apply, { once: true });
+        requestAnimationFrame(apply);
+      }
+
       async function openPage(page) {
         const p = Math.min(TOTAL_PAGES, Math.max(1, Number(page) || 1));
+        scrollForPageChange(p);
         currentPage = p; saveLastPage(p);
         const img = document.getElementById('madinahPageImg');
         if (!img) return;
