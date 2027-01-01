@@ -823,6 +823,8 @@
     #bmsTabs button.on { background: #d4a843; color: #1d1c18; font-weight: 700; }
     #bmsBody { flex: 1; overflow-y: auto; white-space: pre-line; line-height: 1.7; font-size: 15px; padding-bottom: 24px; }
     #bmsBody[dir="rtl"] { font-size: 19px; line-height: 2; }
+    #bmsPanel { left: 18px; right: 18px; bottom: calc(24px + env(safe-area-inset-bottom)); border-radius: 16px; }
+    #bmsPanel.half { top: 50%; }
   </style>
 </head>
 <body data-theme="dark">
@@ -851,7 +853,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.36</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.37</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -904,7 +906,7 @@
           <span id="madinahFsTitle">Al-Fatihah</span>
           <span id="madinahJuz"></span>
         </div>
-        <span class="madinah-ver">v2.36</span>
+        <span class="madinah-ver">v2.37</span>
         <button type="button" id="btnMadinahSettings" aria-label="Pengaturan">⚙</button>
       </div>
 
@@ -2250,8 +2252,7 @@
         return;
       }
       if (document.body.classList.contains('in-madinah-fs') || document.getElementById('tabModeMadinah')?.classList.contains('active')) {
-        const targetPage = SURAH_START_PAGE[surahNum - 1] || 1;
-        BMS_MADINAH.openPage(targetPage, 0);
+        BMS_MADINAH.jumpAyah(surahNum, ayahNum);
       } else {
         openSurah(surahNum, ayahNum, true);
       }
@@ -2636,6 +2637,58 @@
       }
       new ResizeObserver(placeLayer).observe(document.getElementById('madinahPageImg'));
 
+      /* Lompat ke ayat: cari halaman 1441 yang memuatnya, lalu pilih ayat & tampilkan menu */
+      let jumpToken = 0;
+      const wait = (ms) => new Promise(r => setTimeout(r, ms));
+      async function findAyahPage(s, a) {
+        let guess = 0;
+        const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 5000);
+        try {
+          const res = await fetch(`https://api.quran.com/api/v4/verses/by_key/${s}:${a}?fields=page_number`, { signal: ctrl.signal });
+          if (res.ok) guess = Number((await res.json())?.verse?.page_number) || 0;
+        } catch {} finally { clearTimeout(timer); }
+        /* perkiraan dicek ke area ayat di halaman; kalau meleset, cari belah dua */
+        const target = s * 1000 + a;
+        let lo = SURAH_START_PAGE[s - 1] > 2 ? SURAH_START_PAGE[s - 1] - 2 : 1;
+        let hi = Math.min(TOTAL_PAGES, (SURAH_START_PAGE[s] || TOTAL_PAGES) + 2);
+        let p = guess >= lo && guess <= hi ? guess : Math.floor((lo + hi) / 2);
+        while (lo <= hi) {
+          const got = await getPage(p), doc = got && parseSvg(await got.blob.text());
+          if (!doc) break;
+          const keys = [...doc.querySelectorAll('.ayahPolygon')].map(x => Number(x.getAttribute('surah')) * 1000 + Number(x.getAttribute('ayah'))).filter(k => k > 1000);
+          if (keys.includes(target)) return { page: p, found: true };
+          if (target < Math.min(...keys)) hi = p - 1; else lo = p + 1;
+          p = Math.floor((lo + hi) / 2);
+        }
+        return { page: guess || SURAH_START_PAGE[s - 1] || 1, found: false };
+      }
+      async function jumpAyah(s, a) {
+        const token = ++jumpToken;
+        toast('Mencari ayat...');
+        const { page, found } = await findAyahPage(s, a);
+        if (token !== jumpToken) return;
+        await openPage(page);
+        if (!found) return toast('Posisi ayat belum bisa dipastikan. Periksa internet.');
+        const match = (x) => Number(x.getAttribute('surah')) === s && Number(x.getAttribute('ayah')) === a;
+        let hits = [];
+        for (let i = 0; i < 60; i++) {
+          if (token !== jumpToken || currentPage !== page) return;
+          hits = [...document.querySelectorAll('.bms-ayah-layer .ayahPolygon')].filter(match);
+          const img = document.getElementById('madinahPageImg');
+          /* tunggu juga tombol Back milik jendela Lompat selesai, supaya menu tidak ikut tertutup */
+          if (hits.length && img.complete && img.naturalWidth && history.state?.modal !== 'jumpModal') break;
+          await wait(50);
+        }
+        if (!hits.length) return;
+        await wait(100);
+        if (token !== jumpToken || currentPage !== page) return;
+        placeLayer();
+        hits.forEach(x => x.classList.add('sel'));
+        const r = hits[0].getBoundingClientRect();
+        if (r.top < 60 || r.bottom > innerHeight - 70) hits[0].scrollIntoView({ block: 'center', inline: 'nearest' });
+        openSheet(s, a);
+      }
+
       /* Menu ayat */
       const tapAudio = new Audio(), tafsirCache = new Map();
       const TAFSIR = { kemenag: 'Kemenag', saadi: "As-Sa'di", jalalain: 'Jalalain', katsir: 'Ibnu Katsir (Arab)' };
@@ -2756,7 +2809,7 @@
         root.addEventListener('pointercancel', () => { x = null; });
         /* fase capture: saat membaca, sentuhan = jeda/lanjut, bukan menutup box */
         root.addEventListener('click', (e) => {
-          if (ignored(e.target)) return;
+          if (ignored(e.target) || e.target.id === 'bmsShade') return;
           if (swiped) { swiped = false; e.stopPropagation(); return; }
           if (isReading() && R) { e.stopPropagation(); togglePause(); }
         }, true);
@@ -2864,6 +2917,7 @@
         history.pushState({ ...history.state, modal: 'ayah' }, '');
         $u('bmsHead').querySelector('b').textContent = `${kind === 'tr' ? 'Terjemah' : 'Tafsir'} ${SURAHS.find(x => x[0] === sel.s)?.[1] || sel.s} · Ayat ${sel.a}`;
        $u('bmsTabs').hidden = false;
+        $u('bmsPanel').classList.toggle('half', kind === 'tr');
 $u('bmsTabs').querySelectorAll('[data-tab]').forEach(b => { b.style.display = kind === 'tr' ? 'none' : ''; });
         showText(kind === 'tr' ? 'tr' : lastTab);
       }
@@ -3438,7 +3492,7 @@ $u('bmsTabs').querySelectorAll('[data-tab]').forEach(b => { b.style.display = ki
         window.addEventListener('pagehide', () => cleanupAll(false));
       }
 
-      return { init, openPage, setMode, exitToFrontpage, cleanupAll, tafsirAyat };
+      return { init, openPage, setMode, exitToFrontpage, cleanupAll, tafsirAyat, jumpAyah };
     })();
     let posTimer = null;
     window.addEventListener('scroll', () => {
