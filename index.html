@@ -799,15 +799,25 @@
     .madinah-carousel-slot { position: relative; }
     .bms-ayah-layer { position: absolute; pointer-events: none; overflow: hidden; }
     .bms-ayah-layer * { visibility: hidden; }
-    .bms-ayah-layer .ayahPolygon { visibility: visible; fill: transparent !important; stroke: none !important; opacity: 1 !important; pointer-events: all; cursor: pointer; }
-    .bms-ayah-layer .ayahPolygon.sel { fill: rgba(212,168,67,.32) !important; }
-    #bmsSheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9000; max-height: 60%; display: flex; flex-direction: column; background: #1d1c18; color: #f3efe4; border-top: 2px solid #d4a843; border-radius: 16px 16px 0 0; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
-    #bmsSheet[hidden] { display: none; }
-    #bmsSheet header, #bmsSheet nav { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-    #bmsSheet header b { flex: 1; }
-    #bmsSheet button { background: #2d2b24; color: inherit; border: 1px solid #55503f; border-radius: 10px; padding: 10px; font: inherit; }
-    #bmsSheet nav button { flex: 1; }
-    #bmsSheetBody { overflow-y: auto; white-space: pre-line; line-height: 1.6; font-size: 14px; }
+    .bms-ayah-layer * { opacity: 1 !important; fill-opacity: 1 !important; filter: none !important; mask: none !important; mix-blend-mode: normal !important; }
+    .bms-ayah-layer .ayahPolygon, .bms-ayah-layer .ayahPolygon * { visibility: visible; fill: transparent !important; stroke: none !important; pointer-events: all; cursor: pointer; }
+    .bms-ayah-layer .ayahPolygon.sel, .bms-ayah-layer .ayahPolygon.sel * { fill: rgba(224,170,40,.30) !important; }
+    #bmsShade { position: fixed; inset: 0; z-index: 8998; }
+    #bmsShade.dim { background: rgba(0,0,0,.4); }
+    #bmsMenu, #bmsPanel { position: fixed; z-index: 9000; background: #1d1c18; color: #f3efe4; border: 1px solid #d4a843; }
+    #bmsMenu { display: flex; gap: 4px; padding: 5px; border-radius: 12px; width: min(256px, 70vw); box-sizing: border-box; }
+    #bmsPanel { left: 0; right: 0; bottom: 0; top: calc(56px + env(safe-area-inset-top)); display: flex; flex-direction: column; border-radius: 16px 16px 0 0; padding: 10px 14px env(safe-area-inset-bottom); }
+    #bmsShade[hidden], #bmsMenu[hidden], #bmsPanel[hidden], #bmsTabs[hidden] { display: none; }
+    #bmsMenu button, #bmsPanel button { background: #2d2b24; color: inherit; border: 1px solid #55503f; border-radius: 8px; font: inherit; font-size: 12px; padding: 8px 4px; }
+    #bmsMenu button { flex: 1; }
+    #bmsHead { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    #bmsHead b { flex: 1; }
+    #bmsHead button { min-width: 40px; }
+    #bmsTabs { display: flex; gap: 4px; margin-bottom: 8px; }
+    #bmsTabs button { flex: 1; }
+    #bmsTabs button.on { background: #d4a843; color: #1d1c18; font-weight: 700; }
+    #bmsBody { flex: 1; overflow-y: auto; white-space: pre-line; line-height: 1.7; font-size: 15px; padding-bottom: 24px; }
+    #bmsBody[dir="rtl"] { font-size: 19px; line-height: 2; }
   </style>
 </head>
 <body data-theme="dark">
@@ -836,7 +846,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.31</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.32</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -889,7 +899,7 @@
           <span id="madinahFsTitle">Al-Fatihah</span>
           <span id="madinahJuz"></span>
         </div>
-        <span class="madinah-ver">v2.31</span>
+        <span class="madinah-ver">v2.32</span>
         <button type="button" id="btnMadinahSettings" aria-label="Pengaturan">⚙</button>
       </div>
 
@@ -2622,46 +2632,98 @@
 
       /* Menu ayat */
       const tapAudio = new Audio(), tafsirCache = new Map();
-      let sheet = null, sel = null, sheetReq = 0;
-      function hideSheet() {
-        if (sheet) sheet.hidden = true;
+      const TAFSIR = { kemenag: 'Kemenag', saadi: "As-Sa'di", jalalain: 'Jalalain', katsir: 'Ibnu Katsir (Arab)' };
+      const SLUG = { saadi: 'id-tafsir-as-saadi', jalalain: 'in-tafsir-jalalayn', katsir: 'ar-tafsir-ibn-kathir' };
+      let ui = null, sel = null, sheetReq = 0, skipPop = false, lastTab = 'kemenag';
+      const $u = (id) => document.getElementById(id);
+      const depth = () => !ui || $u('bmsMenu').hidden && $u('bmsPanel').hidden ? 0 : $u('bmsPanel').hidden ? 1 : 2;
+      function hideUI() {
+        if (!ui) return;
+        sheetReq++;
+        $u('bmsShade').hidden = $u('bmsMenu').hidden = $u('bmsPanel').hidden = true;
         document.querySelectorAll('.bms-ayah-layer .sel').forEach(x => x.classList.remove('sel'));
       }
-      window.addEventListener('popstate', (e) => { if (sheet && !sheet.hidden) { e.stopImmediatePropagation(); hideSheet(); } }, true);
-      const closeSheet = () => { if (history.state?.modal === 'ayah') history.back(); else hideSheet(); };
-      const playLabel = () => { const b = sheet?.querySelector('[data-a="play"]'); if (b) b.textContent = tapAudio.paused ? 'Putar Qari' : 'Hentikan'; };
+      function hideSheet() {
+        const n = depth(); hideUI();
+        if (n && history.state?.modal === 'ayah') { skipPop = true; history.go(-n); }
+      }
+      function backToMenu() { sheetReq++; $u('bmsPanel').hidden = true; $u('bmsShade').classList.remove('dim'); $u('bmsMenu').hidden = false; placeMenu(); }
+      window.addEventListener('popstate', (e) => {
+        if (skipPop) { skipPop = false; e.stopImmediatePropagation(); return; }
+        const n = depth(); if (!n) return;
+        e.stopImmediatePropagation();
+        if (n === 2) backToMenu(); else hideUI();
+      }, true);
+      const playLabel = () => { const b = document.querySelector('#bmsMenu [data-a="play"]'); if (b) b.textContent = tapAudio.paused ? 'Putar Qari' : 'Hentikan'; };
       tapAudio.onplay = tapAudio.onpause = tapAudio.onended = playLabel;
+      function buildUI() {
+        ui = document.createElement('div');
+        ui.innerHTML = '<div id="bmsShade" hidden></div><div id="bmsMenu" hidden><button type="button" data-a="tr">Terjemah</button><button type="button" data-a="play">Putar Qari</button><button type="button" data-a="tafsir">Tafsir</button></div>'
+          + '<div id="bmsPanel" hidden><div id="bmsHead"><b></b><button type="button" data-a="back" aria-label="Kembali">✕</button></div><div id="bmsTabs">'
+          + Object.entries(TAFSIR).map(([k, v]) => `<button type="button" data-tab="${k}">${v}</button>`).join('') + '</div><div id="bmsBody"></div></div>';
+        ui.onclick = (e) => {
+          const { a, tab } = e.target.dataset;
+          if (e.target.id === 'bmsShade') hideSheet();
+          else if (tab) showText(tab);
+          else if (a === 'back') history.back();
+          else if (a === 'play') playAyah();
+          else if (a) openPanel(a);
+        };
+        document.body.appendChild(ui);
+      }
+      function placeMenu() {
+        const menu = $u('bmsMenu'), img = $u('madinahPageImg').getBoundingClientRect();
+        const r = [...document.querySelectorAll('.bms-ayah-layer .ayahPolygon.sel')].map(x => x.getBoundingClientRect()).filter(b => b.height);
+        if (!r.length) return;
+        const top = Math.min(...r.map(b => b.top)), bottom = Math.max(...r.map(b => b.bottom));
+        const cx = (Math.min(...r.map(b => b.left)) + Math.max(...r.map(b => b.right))) / 2;
+        const lower = (top + bottom) / 2 > (Math.max(img.top, 0) + Math.min(img.bottom, innerHeight)) / 2;
+        const w = menu.offsetWidth, h = menu.offsetHeight;
+        menu.style.top = Math.min(innerHeight - h - 8, Math.max(8, lower ? top - h - 8 : bottom + 8)) + 'px';
+        menu.style.left = Math.min(innerWidth * 0.88 - w, Math.max(innerWidth * 0.12, cx - w / 2)) + 'px';
+      }
       function openSheet(s, a) {
-        if (!sheet) {
-          sheet = document.createElement('div'); sheet.id = 'bmsSheet'; sheet.hidden = true;
-          sheet.innerHTML = '<header><b></b><button type="button" data-a="x" aria-label="Tutup">✕</button></header><nav><button type="button" data-a="tr">Terjemah</button><button type="button" data-a="play">Putar Qari</button><button type="button" data-a="tafsir">Tafsir</button></nav><div id="bmsSheetBody"></div>';
-          sheet.onclick = (e) => {
-            const act = e.target.dataset.a;
-            if (act === 'x') closeSheet(); else if (act === 'play') playAyah(); else if (act) showText(act);
-          };
-          document.body.appendChild(sheet);
+        if (!ui) buildUI();
+        tapAudio.pause(); sel = { s, a };
+        $u('bmsShade').hidden = $u('bmsMenu').hidden = false; $u('bmsShade').classList.remove('dim');
+        history.pushState({ ...history.state, modal: 'ayah' }, '');
+        playLabel(); placeMenu();
+      }
+      function openPanel(kind) {
+        $u('bmsMenu').hidden = true; $u('bmsPanel').hidden = false; $u('bmsShade').classList.add('dim');
+        history.pushState({ ...history.state, modal: 'ayah' }, '');
+        $u('bmsHead').querySelector('b').textContent = `${kind === 'tr' ? 'Terjemah' : 'Tafsir'} ${SURAHS.find(x => x[0] === sel.s)?.[1] || sel.s} · Ayat ${sel.a}`;
+        $u('bmsTabs').hidden = kind === 'tr';
+        showText(kind === 'tr' ? 'tr' : lastTab);
+      }
+      async function loadTafsir(kind, s, a) {
+        const key = `${kind}:${s}:${a}`;
+        if (tafsirCache.has(key)) return tafsirCache.get(key);
+        let text = '';
+        if (kind === 'kemenag') {
+          const res = await fetch(`https://equran.id/api/v2/tafsir/${s}`); if (!res.ok) throw new Error();
+          text = (await res.json())?.data?.tafsir?.find(x => x.ayat === a)?.teks || '';
+        } else {
+          const res = await fetch(`https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.3/tafsir/${SLUG[kind]}/${s}/${a}.json`);
+          if (res.status !== 404) {
+            if (!res.ok) throw new Error();
+            const raw = String((await res.json()).text || '').replace(/<br\s*\/?>|<\/(p|div|h\d)>/gi, '$&\n');
+            text = new DOMParser().parseFromString(raw, 'text/html').body.textContent.trim();
+          }
         }
-        tapAudio.pause(); sel = { s, a }; sheetReq++;
-        sheet.querySelector('b').textContent = `${SURAHS.find(x => x[0] === s)?.[1] || 'Surah ' + s} · Ayat ${a}`;
-        sheet.querySelector('#bmsSheetBody').textContent = '';
-        if (sheet.hidden) { sheet.hidden = false; history.pushState({ ...history.state, modal: 'ayah' }, ''); }
-        playLabel();
+        if (text) tafsirCache.set(key, text);
+        return text;
       }
       async function showText(kind) {
-        const { s, a } = sel, req = ++sheetReq, body = sheet.querySelector('#bmsSheetBody');
-        body.textContent = 'Memuat...';
+        const { s, a } = sel, req = ++sheetReq, body = $u('bmsBody');
+        if (kind !== 'tr') { lastTab = kind; $u('bmsTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === kind)); }
+        body.dir = 'ltr'; body.textContent = 'Memuat...';
         try {
-          let text;
-          if (kind === 'tr') text = (await fetchAndStoreSurah(s)).find(x => x.num === a)?.tr;
-          else {
-            if (!tafsirCache.has(s)) {
-              const j = await (await fetch(`https://equran.id/api/v2/tafsir/${s}`)).json();
-              if (j?.data?.tafsir?.length) tafsirCache.set(s, j.data.tafsir);
-            }
-            text = tafsirCache.get(s)?.find(x => x.ayat === a)?.teks;
-          }
-          if (!text) throw new Error();
-          if (req === sheetReq) { body.textContent = text; body.scrollTop = 0; }
+          const text = kind === 'tr' ? (await fetchAndStoreSurah(s)).find(x => x.num === a)?.tr : await loadTafsir(kind, s, a);
+          if (req !== sheetReq) return;
+          body.dir = text && kind === 'katsir' ? 'rtl' : 'ltr';
+          body.textContent = text || 'Sumber ini tidak punya teks khusus untuk ayat ini. Coba lihat ayat sebelumnya atau tab lain.';
+          body.scrollTop = 0;
         } catch { if (req === sheetReq) body.textContent = 'Gagal memuat. Periksa internet lalu tekan lagi.'; }
       }
       function playAyah() {
@@ -2669,7 +2731,7 @@
         stopMadinahQari(); stopAudio();
         tapAudio.src = getQariUrls(sel.s, sel.a, null, settings.qari || 'Alafasy_128kbps')[0];
         tapAudio.volume = Number(settings.qariVol ?? 1);
-        tapAudio.play().catch(() => { sheet.querySelector('#bmsSheetBody').textContent = 'Audio gagal diputar. Periksa internet.'; });
+        tapAudio.play().catch(() => { const b = document.querySelector('#bmsMenu [data-a="play"]'); b.textContent = 'Audio gagal'; });
       }
 
       function setSlot(id, p) {
