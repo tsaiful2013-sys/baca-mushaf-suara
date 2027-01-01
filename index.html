@@ -2863,7 +2863,8 @@
         $u('bmsMenu').hidden = true; $u('bmsPanel').hidden = false; $u('bmsShade').classList.add('dim');
         history.pushState({ ...history.state, modal: 'ayah' }, '');
         $u('bmsHead').querySelector('b').textContent = `${kind === 'tr' ? 'Terjemah' : 'Tafsir'} ${SURAHS.find(x => x[0] === sel.s)?.[1] || sel.s} · Ayat ${sel.a}`;
-        $u('bmsTabs').hidden = kind === 'tr';
+       $u('bmsTabs').hidden = false;
+$u('bmsTabs').querySelectorAll('[data-tab]').forEach(b => { b.style.display = kind === 'tr' ? 'none' : ''; });
         showText(kind === 'tr' ? 'tr' : lastTab);
       }
       function tafsirAyat(s, a) {
