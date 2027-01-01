@@ -645,6 +645,13 @@
     #settingsModal .setting-head { font-size: 14.5px; font-weight: 600; }
     #settingsModal select, #settingsModal .setting-head span[id^="val"] { font-size: 13px; font-weight: 400; }
 
+    /* v2.30: tinggi bilah atas tetap, tombol bawah ringkas */
+    .madinah-fs-top { box-sizing: border-box; height: calc(50px + env(safe-area-inset-top, 0px)); overflow: hidden; }
+    #madinahFsTitle { line-height: 20px; }
+    .madinah-fs-bottom { gap: 5px; }
+    .madinah-fs-bottom button { font-size: 11px; padding: 6px 8px; white-space: nowrap; flex: 0 0 auto; }
+    body .madinah-fs-bottom #madinahPageNum { position: static; transform: none; flex: 1; text-align: center; }
+
     /* Resume History Dropdowns & Long-Press Delete Pop-up */
     .resume-card { position: relative; user-select: none; -webkit-user-select: none; }
     .resume-history-menu {
@@ -817,7 +824,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.29</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.30</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -870,8 +877,8 @@
           <span id="madinahFsTitle">Al-Fatihah</span>
           <span id="madinahJuz"></span>
         </div>
-        <button type="button" id="btnMadinahJump">Lompat ke</button>
-        <button type="button" id="btnMadinahHistory">Riwayat ▾</button>
+        <span class="madinah-ver">v2.30</span>
+        <button type="button" id="btnMadinahSettings" aria-label="Pengaturan">⚙</button>
       </div>
 
       <div class="madinah-canvas-wrap" id="madinahSwipeWrap">
@@ -883,10 +890,11 @@
       </div>
 
       <div class="madinah-fs-bottom">
-        <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;">
-          <button type="button" id="btnMadinahSettings" aria-label="Pengaturan">⚙</button>
-          <span class="madinah-ver">v2.29</span>
+        <div style="display:flex;align-items:center;gap:5px;flex:1;min-width:0;">
+          <button type="button" id="btnMadinahJump">Lompat ke</button>
+          <button type="button" id="btnMadinahHistory">Riwayat ▾</button>
           <span id="madinahPageNum">Hal 1</span>
+
           <span class="madinah-qari-status" id="madinahQariStatus">Qari Halaman: Siap</span>
           <span class="hint" id="madinahLastReadBadge" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Belum ditandai</span>
         </div>
@@ -1472,7 +1480,9 @@
       if (left + targetWidth > window.innerWidth - 8) left = window.innerWidth - targetWidth - 8;
       if (left < 8) left = 8;
       menu.style.left = `${left}px`;
-      menu.style.top = `${Math.min(rect.bottom + 6, window.innerHeight - 220)}px`;
+      menu.style.top = rect.bottom > window.innerHeight / 2
+        ? `${Math.max(8, rect.top - menu.offsetHeight - 6)}px`
+        : `${Math.min(rect.bottom + 6, window.innerHeight - 220)}px`;
       if (typeof opts.scrollTop === 'number') menu.scrollTop = opts.scrollTop;
 
       menu.querySelectorAll('.resume-history-item').forEach((row) => {
@@ -3086,9 +3096,18 @@
           const track = document.getElementById('madinahCarouselTrack');
           if (!track) { isSlidingMadinah = false; return; }
           const targetPct = dir === 'next' ? '0%' : '-66.666667%';
-          track.style.transition = 'transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)';
+          track.style.transition = 'transform 0.48s cubic-bezier(0.33, 0, 0.2, 1)';
           track.style.transform = `translate3d(${targetPct}, 0, 0)`;
-          await new Promise(r => setTimeout(r, 220));
+          await new Promise(r => setTimeout(r, 490));
+          // pasang gambar baru di slot tengah dulu, baru kembalikan posisi (tanpa kedip)
+          const incoming = document.getElementById(dir === 'next' ? 'madinahPageImgNext' : 'madinahPageImgPrev');
+          const main = document.getElementById('madinahPageImg');
+          if (main && incoming && incoming.getAttribute('src')) {
+            main.onload = main.onerror = null;
+            main.src = incoming.getAttribute('src');
+            main.style.display = 'block';
+            try { await Promise.race([main.decode(), new Promise(r => setTimeout(r, 300))]); } catch {}
+          }
           track.style.transition = 'none';
           track.style.transform = 'translate3d(-33.333333%, 0, 0)';
           void track.offsetWidth;
@@ -3130,7 +3149,7 @@
               if (dx < 0 && currentPage > 1) { slideToPage(currentPage - 1, 'prev'); return; }
             }
             if (track && !isSlidingMadinah) {
-              track.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)';
+              track.style.transition = 'transform 0.35s cubic-bezier(0.33, 0, 0.2, 1)';
               track.style.transform = 'translate3d(-33.333333%, 0, 0)';
             }
           };
