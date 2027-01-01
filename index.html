@@ -846,7 +846,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.32</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.33</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -899,7 +899,7 @@
           <span id="madinahFsTitle">Al-Fatihah</span>
           <span id="madinahJuz"></span>
         </div>
-        <span class="madinah-ver">v2.32</span>
+        <span class="madinah-ver">v2.33</span>
         <button type="button" id="btnMadinahSettings" aria-label="Pengaturan">⚙</button>
       </div>
 
@@ -2637,8 +2637,45 @@
       let ui = null, sel = null, sheetReq = 0, skipPop = false, lastTab = 'kemenag';
       const $u = (id) => document.getElementById(id);
       const depth = () => !ui || $u('bmsMenu').hidden && $u('bmsPanel').hidden ? 0 : $u('bmsPanel').hidden ? 1 : 2;
+      /* Baca tafsir dengan TTS bawaan aplikasi, dipotong per kalimat (maks 190 huruf) */
+      let readSession = null;
+      const readBtn = () => document.querySelector('#bmsTabs [data-a="read"]');
+      const isReading = () => readSession !== null && readSession === playbackSession && isPlaying;
+      const readLabel = () => { const b = readBtn(); if (b) b.textContent = isReading() ? '■ Stop' : '🔊 Baca'; };
+      function stopReading() { if (isReading()) stopAudio(); readSession = null; readLabel(); }
+      function chunkText(text) {
+        const out = []; let cur = '';
+        const add = (part) => {
+          if (cur && (cur + ' ' + part).length > 190) { out.push(cur); cur = ''; }
+          cur = cur ? cur + ' ' + part : part;
+        };
+        for (const line of text.split(/(?<=[.!?;:])\s+|\n+/)) {
+          if (line.length <= 190) { if (line.trim()) add(line.trim()); }
+          else line.split(/\s+/).forEach(add);
+        }
+        if (cur) out.push(cur);
+        return out;
+      }
+      function toggleRead() {
+        if (isReading()) return stopReading();
+        const body = $u('bmsBody'), voice = $u('voiceMode');
+        if (body.dir === 'rtl') { toast('TTS Indonesia tidak membaca teks Arab. Pilih tab lain.'); return; }
+        if (!body.dataset.ready) return;
+        if (Number(settings.transVol ?? 1) <= 0) { toast('Volume terjemah masih 0. Naikkan di Pengaturan.'); return; }
+        stopMadinahQari(); stopAudio();
+        const parts = chunkText(body.textContent);
+        readSession = ++playbackSession; isPlaying = true; isPaused = false; consecutiveAudioErrors = 0;
+        const session = readSession; let i = 0;
+        const next = () => {
+          if (session !== playbackSession || !isPlaying) return readLabel();
+          if (i >= parts.length) return stopReading();
+          speakText(parts[i++], next);
+        };
+        updatePlayPauseBtn(); readLabel(); next();
+      }
       function hideUI() {
         if (!ui) return;
+        stopReading();
         sheetReq++;
         $u('bmsShade').hidden = $u('bmsMenu').hidden = $u('bmsPanel').hidden = true;
         document.querySelectorAll('.bms-ayah-layer .sel').forEach(x => x.classList.remove('sel'));
@@ -2647,7 +2684,7 @@
         const n = depth(); hideUI();
         if (n && history.state?.modal === 'ayah') { skipPop = true; history.go(-n); }
       }
-      function backToMenu() { sheetReq++; $u('bmsPanel').hidden = true; $u('bmsShade').classList.remove('dim'); $u('bmsMenu').hidden = false; placeMenu(); }
+      function backToMenu() { stopReading(); sheetReq++; $u('bmsPanel').hidden = true; $u('bmsShade').classList.remove('dim'); $u('bmsMenu').hidden = false; placeMenu(); }
       window.addEventListener('popstate', (e) => {
         if (skipPop) { skipPop = false; e.stopImmediatePropagation(); return; }
         const n = depth(); if (!n) return;
@@ -2660,13 +2697,14 @@
         ui = document.createElement('div');
         ui.innerHTML = '<div id="bmsShade" hidden></div><div id="bmsMenu" hidden><button type="button" data-a="tr">Terjemah</button><button type="button" data-a="play">Putar Qari</button><button type="button" data-a="tafsir">Tafsir</button></div>'
           + '<div id="bmsPanel" hidden><div id="bmsHead"><b></b><button type="button" data-a="back" aria-label="Kembali">✕</button></div><div id="bmsTabs">'
-          + Object.entries(TAFSIR).map(([k, v]) => `<button type="button" data-tab="${k}">${v}</button>`).join('') + '</div><div id="bmsBody"></div></div>';
+          + Object.entries(TAFSIR).map(([k, v]) => `<button type="button" data-tab="${k}">${v}</button>`).join('') + '<button type="button" data-a="read">🔊 Baca</button></div><div id="bmsBody"></div></div>';
         ui.onclick = (e) => {
           const { a, tab } = e.target.dataset;
           if (e.target.id === 'bmsShade') hideSheet();
           else if (tab) showText(tab);
           else if (a === 'back') history.back();
           else if (a === 'play') playAyah();
+          else if (a === 'read') toggleRead();
           else if (a) openPanel(a);
         };
         document.body.appendChild(ui);
@@ -2717,13 +2755,14 @@
       async function showText(kind) {
         const { s, a } = sel, req = ++sheetReq, body = $u('bmsBody');
         if (kind !== 'tr') { lastTab = kind; $u('bmsTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === kind)); }
-        body.dir = 'ltr'; body.textContent = 'Memuat...';
+        stopReading(); delete body.dataset.ready; body.dir = 'ltr'; body.textContent = 'Memuat...';
         try {
           const text = kind === 'tr' ? (await fetchAndStoreSurah(s)).find(x => x.num === a)?.tr : await loadTafsir(kind, s, a);
           if (req !== sheetReq) return;
           body.dir = text && kind === 'katsir' ? 'rtl' : 'ltr';
           body.textContent = text || 'Sumber ini tidak punya teks khusus untuk ayat ini. Coba lihat ayat sebelumnya atau tab lain.';
           body.scrollTop = 0;
+          if (text) body.dataset.ready = '1';
         } catch { if (req === sheetReq) body.textContent = 'Gagal memuat. Periksa internet lalu tekan lagi.'; }
       }
       function playAyah() {
