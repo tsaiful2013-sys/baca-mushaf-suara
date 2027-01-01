@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mushaf-madinah-v30';
+const CACHE_NAME = 'mushaf-madinah-v31';
 const MADINAH_PAGE_CACHE = 'bms-madinah-pages-v17';
 const ONLINE_CACHE = 'bms-madinah-online-v1';
 const PAGE_URL = /(android\.quran\.com\/data\/|cdn\.islamic\.network\/quran\/images\/|everyayah\.com\/data\/QuranPages|quran\.com-images|abarizqon\/quran-pages-images)/;
@@ -18,7 +18,7 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  const keep = new Set([CACHE_NAME, MADINAH_PAGE_CACHE, ONLINE_CACHE]);
+  const keep = new Set([CACHE_NAME, MADINAH_PAGE_CACHE, ONLINE_CACHE, 'bms-qws1441-v201', 'bms-qws1441-json']);
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => !keep.has(k)).map((k) => caches.delete(k))))
@@ -48,6 +48,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const req = event.request;
   const url = new URL(req.url);
+  if (url.hostname === 'cdn.quran.ws') return; // disimpan oleh aplikasi sendiri
   const isSameOrigin = url.origin === self.location.origin;
 
   // Gambar halaman online: cache dulu (maks 100). Salinan yang bisa dibaca diutamakan

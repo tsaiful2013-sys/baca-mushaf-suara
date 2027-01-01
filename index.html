@@ -796,6 +796,18 @@
       src: url('./fonts/UthmanicHafs1Ver18.ttf') format('truetype');
       font-display: swap;
     }
+    .madinah-carousel-slot { position: relative; }
+    .bms-ayah-layer { position: absolute; pointer-events: none; overflow: hidden; }
+    .bms-ayah-layer * { visibility: hidden; }
+    .bms-ayah-layer .ayahPolygon { visibility: visible; fill: transparent !important; stroke: none !important; opacity: 1 !important; pointer-events: all; cursor: pointer; }
+    .bms-ayah-layer .ayahPolygon.sel { fill: rgba(212,168,67,.32) !important; }
+    #bmsSheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9000; max-height: 60%; display: flex; flex-direction: column; background: #1d1c18; color: #f3efe4; border-top: 2px solid #d4a843; border-radius: 16px 16px 0 0; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); }
+    #bmsSheet[hidden] { display: none; }
+    #bmsSheet header, #bmsSheet nav { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+    #bmsSheet header b { flex: 1; }
+    #bmsSheet button { background: #2d2b24; color: inherit; border: 1px solid #55503f; border-radius: 10px; padding: 10px; font: inherit; }
+    #bmsSheet nav button { flex: 1; }
+    #bmsSheetBody { overflow-y: auto; white-space: pre-line; line-height: 1.6; font-size: 14px; }
   </style>
 </head>
 <body data-theme="dark">
@@ -824,7 +836,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.30</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.31</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -877,7 +889,7 @@
           <span id="madinahFsTitle">Al-Fatihah</span>
           <span id="madinahJuz"></span>
         </div>
-        <span class="madinah-ver">v2.30</span>
+        <span class="madinah-ver">v2.31</span>
         <button type="button" id="btnMadinahSettings" aria-label="Pengaturan">⚙</button>
       </div>
 
@@ -2380,7 +2392,7 @@
        ========================================================== */
     const BMS_MADINAH = (() => {
       const TOTAL_PAGES = 604;
-      const MADINAH_CACHE_NAME = 'bms-madinah-pages-v17';
+      const MADINAH_CACHE_NAME = 'bms-qws1441-v201';
       const ONLINE_CACHE = 'bms-madinah-online-v1';
       const IDB_NAME = 'bms_madinah_db_v1';
       const IDB_STORE = 'handles';
@@ -2439,43 +2451,14 @@
       }
 
       function candidateNames(p) {
-        const p3 = String(p).padStart(3, '0');
-        const pStr = String(p);
-        return [
-          `${p3}.svg`, `page-${p3}.svg`, `page_${p3}.svg`, `page${p3}.svg`, `${pStr}.svg`,
-          `page-${p3}.webp`,`page_${p3}.webp`,`page${p3}.webp`,`${p3}.webp`,
-          `page-${p3}.png`,`page_${p3}.png`,`page${p3}.png`,`${p3}.png`,
-          `page-${p3}.jpg`,`page_${p3}.jpg`,`page${p3}.jpg`,`${p3}.jpg`
-        ];
+        return [`qws-1441-v2.0.1-${String(p).padStart(3, '0')}.svg`];
       }
-      // v2.26: format nama file dicari sekali per folder, lalu diingat
-      const KEY_PATTERN = 'bms_folder_pattern_v1';
-      const handleCache = new Map();
-      const fillName = (tpl, p) => tpl.replace('{3}', String(p).padStart(3, '0')).replace('{n}', String(p));
-      function getPattern() {
-        try { const v = JSON.parse(localStorage.getItem(KEY_PATTERN) || 'null'); return v && v.folder === dirHandle?.name ? v.tpl : null; } catch { return null; }
-      }
-      function resetPattern() { handleCache.clear(); try { localStorage.removeItem(KEY_PATTERN); } catch {} }
+      function resetPattern() {}
       async function findLocalFile(p) {
-        for (const n of candidateNames(p)) if (pickedFiles.has(n)) return pickedFiles.get(n);
+        const [n] = candidateNames(p);
+        if (pickedFiles.has(n)) return pickedFiles.get(n);
         if (!dirHandle || typeof dirHandle.getFileHandle !== 'function') return null;
-        try { if (handleCache.has(p)) return await handleCache.get(p).getFile(); } catch { handleCache.delete(p); }
-        const tpl = getPattern();
-        const names = tpl ? [fillName(tpl, p)] : candidateNames(p);
-        for (const n of names) {
-          try {
-            const h = await dirHandle.getFileHandle(n);
-            const file = await h.getFile();
-            handleCache.set(p, h);
-            if (!tpl) {
-              const p3 = String(p).padStart(3, '0');
-              const found = n.includes(p3) ? n.replace(p3, '{3}') : n.replace(String(p), '{n}');
-              try { localStorage.setItem(KEY_PATTERN, JSON.stringify({ folder: dirHandle.name, tpl: found })); } catch {}
-            }
-            return file;
-          } catch (e) { if (e && e.name === 'NotAllowedError') break; }
-        }
-        return null;
+        try { return await (await dirHandle.getFileHandle(n)).getFile(); } catch { return null; }
       }
 
       function setObjUrl(p, blob) {
@@ -2516,8 +2499,6 @@
       function updateFolderLabel(text) { const el = document.getElementById('madinahFolderLabel'); if (el && text) el.textContent = text; }
 
       /* v2.18: folder HP -> memori aplikasi -> online */
-      const loading = new Map();
-      let repoMissing = false;
       const validImg = (b) => b && b.size > 1000 && (!b.type || b.type.startsWith('image/'));
 
       async function canWrite(ask = false) {
@@ -2528,19 +2509,10 @@
           return ask && await dirHandle.requestPermission(opt) === 'granted';
         } catch { return false; }
       }
-      const pageFileName = (p, blob) => {
-        const t = blob.type || '';
-        const ext = t.includes('svg') ? 'svg' : t.includes('webp') ? 'webp' : t.includes('jpeg') ? 'jpg' : 'png';
-        return `page-${String(p).padStart(3, '0')}.${ext}`;
-      };
+      const pageFileName = (p) => candidateNames(p)[0];
       async function saveToFolder(p, blob) {
         if (!(await canWrite())) return false;
-        const tpl = getPattern();
-        let name = pageFileName(p, blob);
-        if (tpl) { // ikuti format folder; jenis file berbeda tidak dicampur
-          if (tpl.split('.').pop() !== name.split('.').pop()) return false;
-          name = fillName(tpl, p);
-        }
+        const name = pageFileName(p);
         let writer = null;
         try {
           try { const f = await (await dirHandle.getFileHandle(name)).getFile(); if (f.size > 1000) return true; } catch {}
@@ -2571,62 +2543,138 @@
         if (!validImg(blob)) throw new Error('bukan gambar');
         return blob;
       }
-      // v2.19: tampil langsung lewat <img> (tanpa CORS); salinan untuk disimpan diambil terpisah
-      const directUrls = new Map();
+      /* v2.31: halaman SVG + JSON quran-svg hafs-kfqc-1441. Urutan: folder HP -> memori -> unduh */
+      const QWS = 'https://cdn.quran.ws/svg/pages/v2.0.1/hafs-kfqc-1441/';
+      const JSON_CACHE = 'bms-qws1441-json';
       let saveQueue = Promise.resolve();
-
-      const corsFor = (p) => `https://cdn.jsdelivr.net/gh/abarizqon/quran-pages-images@main/madani-hd/page${String(p).padStart(3, '0')}.png`;
-      const sourcesFor = (p) => {
-        const [a1260, a1024, jsd, raw, islamic, every] = buildMadinahMirrors(p);
-        const list = [corsFor(p), a1024, a1260, islamic, every, jsd, raw];
-        if (!repoMissing) list.unshift(repoPathFor(p));
-        return list;
+      const parseSvg = (text) => {
+        const d = new DOMParser().parseFromString(text, 'image/svg+xml');
+        return d.documentElement.nodeName === 'svg' && d.querySelector('.ayahPolygon') ? d : null;
       };
-      function loadChain(el, p) {
-        return new Promise((resolve) => {
-          const list = sourcesFor(p); let i = 0;
-          el.onload = () => { el.onload = el.onerror = null; directUrls.set(p, list[i]); resolve(list[i]); };
-          el.onerror = async () => {
-            const bad = list[i];
-            if (bad === repoPathFor(p)) { if (navigator.onLine !== false) repoMissing = true; }
-            else { try { await (await caches.open(ONLINE_CACHE)).delete(bad); } catch {} }
-            if (++i < list.length) el.src = list[i]; else { el.onload = el.onerror = null; resolve(null); }
-          };
-          el.src = list[0];
-        });
+      async function downloadPage(p) {
+        const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 20000);
+        try {
+          const res = await fetch(QWS + pad3Local(p) + '.svg', { signal: ctrl.signal });
+          if (!res.ok) return null;
+          let text = await res.text();
+          const d = parseSvg(text); if (!d) return null;
+          const root = d.documentElement, vb = (root.getAttribute('viewBox') || '').trim().split(/[\s,]+/);
+          if (!root.getAttribute('width') && vb.length === 4) {
+            root.setAttribute('width', vb[2]); root.setAttribute('height', vb[3]);
+            text = new XMLSerializer().serializeToString(d);
+          }
+          const blob = new Blob([text], { type: 'image/svg+xml' });
+          await memoryPut(p, blob);
+          fetch(QWS + pad3Local(p) + '.json').then(async (r) => { if (r.ok) await (await caches.open(JSON_CACHE)).put(`./madinah/${pad3Local(p)}.json`, r); }).catch(() => {});
+          return blob;
+        } catch { return null; }
+        finally { clearTimeout(timer); }
       }
       async function localPage(p) {
         const file = await findLocalFile(p);
-        if (file && file.size > 1000) return { blob: file, from: 'Folder HP' };
+        if (file && parseSvg(await file.text())) return { blob: file, from: 'Folder HP' };
         const blob = await memoryGet(p);
         return blob ? { blob, from: 'Memori' } : null;
       }
-      // Salinan yang bisa disimpan: hanya sumber ber-CORS, maksimal 8 detik
-      async function fetchCopy(p) {
-        const [, , jsd, raw] = buildMadinahMirrors(p);
-        const urls = [...new Set([corsFor(p), directUrls.get(p), jsd, raw].filter(Boolean))];
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 8000);
-        try { return await Promise.any(urls.map(u => fetchImage(u, ctrl.signal))); }
-        catch { return null; }
-        finally { clearTimeout(timer); ctrl.abort(); }
+      const loading = new Map();
+      function getPage(p) {
+        if (!loading.has(p)) loading.set(p, (async () => {
+          const got = await localPage(p); if (got) return got;
+          const blob = await downloadPage(p);
+          return blob ? { blob, from: 'Online' } : null;
+        })().finally(() => loading.delete(p)));
+        return loading.get(p);
       }
       function queueSave(p) {
         saveQueue = saveQueue.then(async () => {
           if (await findLocalFile(p)) return;
-          let blob = await memoryGet(p);
-          if (!blob) {
-            blob = await fetchCopy(p); if (!blob) return;
-            await memoryPut(p, blob);
-            try { await (await caches.open(ONLINE_CACHE)).delete(directUrls.get(p) || ''); } catch {}
-          }
-          if (await saveToFolder(p, blob)) updateFolderLabel(`Tersimpan di folder · Hal ${p}`);
+          const blob = await memoryGet(p);
+          if (blob && await saveToFolder(p, blob)) updateFolderLabel(`Tersimpan di folder · Hal ${p}`);
         }).catch(() => {});
+      }
+
+      /* Lapisan area ayat: diambil dari SVG yang sama dengan gambar yang tampil */
+      let layerToken = 0;
+      const removeLayer = () => document.querySelectorAll('.bms-ayah-layer').forEach(e => e.remove());
+      function placeLayer() {
+        const img = document.getElementById('madinahPageImg'), svg = document.querySelector('.bms-ayah-layer');
+        if (img && svg) Object.assign(svg.style, { left: img.offsetLeft + 'px', top: img.offsetTop + 'px', width: img.offsetWidth + 'px', height: img.offsetHeight + 'px' });
+      }
+      async function drawLayer(p, blob) {
+        const token = ++layerToken; removeLayer();
+        const d = parseSvg(await blob.text()), img = document.getElementById('madinahPageImg');
+        if (!d || !img || token !== layerToken || p !== currentPage) return;
+        d.querySelectorAll('style,script').forEach(e => e.remove());
+        const svg = document.importNode(d.documentElement, true);
+        svg.setAttribute('class', 'bms-ayah-layer');
+        svg.addEventListener('click', (e) => {
+          const hit = e.target.closest('.ayahPolygon'); if (!hit) return;
+          const s = Number(hit.getAttribute('surah')), a = Number(hit.getAttribute('ayah'));
+          if (!s || !a) return;
+          svg.querySelectorAll('.ayahPolygon').forEach(x => x.classList.toggle('sel', Number(x.getAttribute('surah')) === s && Number(x.getAttribute('ayah')) === a));
+          openSheet(s, a);
+        });
+        img.parentElement.appendChild(svg);
+        placeLayer();
+        if (!img.complete) img.addEventListener('load', placeLayer, { once: true });
+      }
+      new ResizeObserver(placeLayer).observe(document.getElementById('madinahPageImg'));
+
+      /* Menu ayat */
+      const tapAudio = new Audio(), tafsirCache = new Map();
+      let sheet = null, sel = null, sheetReq = 0;
+      function hideSheet() {
+        if (sheet) sheet.hidden = true;
+        document.querySelectorAll('.bms-ayah-layer .sel').forEach(x => x.classList.remove('sel'));
+      }
+      window.addEventListener('popstate', (e) => { if (sheet && !sheet.hidden) { e.stopImmediatePropagation(); hideSheet(); } }, true);
+      const closeSheet = () => { if (history.state?.modal === 'ayah') history.back(); else hideSheet(); };
+      const playLabel = () => { const b = sheet?.querySelector('[data-a="play"]'); if (b) b.textContent = tapAudio.paused ? 'Putar Qari' : 'Hentikan'; };
+      tapAudio.onplay = tapAudio.onpause = tapAudio.onended = playLabel;
+      function openSheet(s, a) {
+        if (!sheet) {
+          sheet = document.createElement('div'); sheet.id = 'bmsSheet'; sheet.hidden = true;
+          sheet.innerHTML = '<header><b></b><button type="button" data-a="x" aria-label="Tutup">✕</button></header><nav><button type="button" data-a="tr">Terjemah</button><button type="button" data-a="play">Putar Qari</button><button type="button" data-a="tafsir">Tafsir</button></nav><div id="bmsSheetBody"></div>';
+          sheet.onclick = (e) => {
+            const act = e.target.dataset.a;
+            if (act === 'x') closeSheet(); else if (act === 'play') playAyah(); else if (act) showText(act);
+          };
+          document.body.appendChild(sheet);
+        }
+        tapAudio.pause(); sel = { s, a }; sheetReq++;
+        sheet.querySelector('b').textContent = `${SURAHS.find(x => x[0] === s)?.[1] || 'Surah ' + s} · Ayat ${a}`;
+        sheet.querySelector('#bmsSheetBody').textContent = '';
+        if (sheet.hidden) { sheet.hidden = false; history.pushState({ ...history.state, modal: 'ayah' }, ''); }
+        playLabel();
+      }
+      async function showText(kind) {
+        const { s, a } = sel, req = ++sheetReq, body = sheet.querySelector('#bmsSheetBody');
+        body.textContent = 'Memuat...';
+        try {
+          let text;
+          if (kind === 'tr') text = (await fetchAndStoreSurah(s)).find(x => x.num === a)?.tr;
+          else {
+            if (!tafsirCache.has(s)) {
+              const j = await (await fetch(`https://equran.id/api/v2/tafsir/${s}`)).json();
+              if (j?.data?.tafsir?.length) tafsirCache.set(s, j.data.tafsir);
+            }
+            text = tafsirCache.get(s)?.find(x => x.ayat === a)?.teks;
+          }
+          if (!text) throw new Error();
+          if (req === sheetReq) { body.textContent = text; body.scrollTop = 0; }
+        } catch { if (req === sheetReq) body.textContent = 'Gagal memuat. Periksa internet lalu tekan lagi.'; }
+      }
+      function playAyah() {
+        if (!tapAudio.paused) return tapAudio.pause();
+        stopMadinahQari(); stopAudio();
+        tapAudio.src = getQariUrls(sel.s, sel.a, null, settings.qari || 'Alafasy_128kbps')[0];
+        tapAudio.volume = Number(settings.qariVol ?? 1);
+        tapAudio.play().catch(() => { sheet.querySelector('#bmsSheetBody').textContent = 'Audio gagal diputar. Periksa internet.'; });
       }
 
       function setSlot(id, p) {
         const el = document.getElementById(id); if (!el) return;
-        const url = objectUrls.get(p) || directUrls.get(p);
+        const url = objectUrls.get(p);
         el.style.visibility = url ? 'visible' : 'hidden';
         if (!url) el.removeAttribute('src'); else if (el.getAttribute('src') !== url) el.src = url;
       }
@@ -2637,9 +2685,8 @@
           if (currentPage !== center) return;
           if (p < 1 || p > TOTAL_PAGES) continue;
           if (!objectUrls.has(p)) {
-            const got = await localPage(p);
-            if (got) setObjUrl(p, got.blob);
-            else if (!(await loadChain(new Image(), p))) continue;
+            const got = await getPage(p); if (!got) continue;
+            setObjUrl(p, got.blob);
           }
           syncSlots();
           queueSave(p);
@@ -2665,26 +2712,22 @@
         currentPage = p; saveLastPage(p);
         const img = document.getElementById('madinahPageImg');
         if (!img) return;
-        clearMadinahNotice();
+        clearMadinahNotice(); hideSheet(); tapAudio.pause(); layerToken++; removeLayer();
         img.style.display = 'block'; img.style.opacity = '1'; img.style.transform = 'none';
         img.onload = img.onerror = null;
-        const known = objectUrls.get(p) || directUrls.get(p);
-        if (known) img.src = known; else img.removeAttribute('src');
+        if (objectUrls.has(p)) img.src = objectUrls.get(p); else img.removeAttribute('src');
         syncSlots();
-        const got = await localPage(p);
+        updateFolderLabel(`Memuat · Hal ${p}`);
+        const got = await getPage(p);
         if (currentPage !== p) return;
         if (got) {
           if (!objectUrls.has(p)) setObjUrl(p, got.blob);
           if (img.getAttribute('src') !== objectUrls.get(p)) img.src = objectUrls.get(p);
           updateFolderLabel(`${got.from} · Hal ${p}`);
-        } else if (!known) {
-          updateFolderLabel(`Online · Hal ${p}`);
-          const url = await loadChain(img, p);
-          if (currentPage !== p) return;
-          if (!url) {
-            img.style.display = 'none';
-            setMadinahNotice(`Halaman ${p} belum dapat dimuat. Periksa internet atau pilih folder di Pengaturan.`, p);
-          }
+          drawLayer(p, got.blob);
+        } else {
+          img.style.display = 'none';
+          setMadinahNotice(`Halaman ${p} belum dapat dimuat. Periksa internet atau pilih folder di Pengaturan.`, p);
         }
         pruneWindow(p);
         queueSave(p);
@@ -2696,13 +2739,6 @@
         const toFolder = await canWrite(true); // diminta saat tombol baru ditekan
         if (dirHandle && !toFolder) return toast('Izin tulis folder ditolak; memori tidak diubah');
         let cache, keys = [];
-        const seen = new Set(directUrls.keys());
-        try { for (const r of await (await caches.open(ONLINE_CACHE)).keys()) { const m = r.url.match(/page(\d+)\.png/); if (m) seen.add(Number(m[1])); } } catch {}
-        toast('Menyiapkan salinan...');
-        for (const p of seen) {
-          if (await findLocalFile(p) || await memoryGet(p)) continue;
-          const blob = await fetchCopy(p); if (blob) await memoryPut(p, blob);
-        }
         try { cache = await caches.open(MADINAH_CACHE_NAME); keys = await cache.keys(); } catch {}
         if (!keys.length) return toast('Memori kosong, tidak ada yang perlu disimpan');
         let ok = 0; const done = [];
@@ -2720,17 +2756,12 @@
         if (!toFolder && done.length && confirm(`Cek folder Download. Apakah ${done.length} file sudah tersimpan? OK = kosongkan memori.`)) {
           for (const req of done) await cache.delete(req);
         }
-        if (toFolder) {
-          try {
-            const online = await caches.open(ONLINE_CACHE);
-            for (const r of await online.keys()) { const m = r.url.match(/page(\d+)\.png/); if (m && await findLocalFile(Number(m[1]))) await online.delete(r); }
-          } catch {}
-        }
         toast(`Disimpan ${ok} dari ${keys.length} halaman`);
       }
 
       function cleanupAll(clearCache = false) {
-        if (clearCache && 'caches' in window) { directUrls.clear(); caches.delete('bms-madinah-online-v1').catch(() => {}); }
+        if (clearCache && 'caches' in window) { caches.delete('bms-madinah-online-v1').catch(() => {}); caches.delete(JSON_CACHE).catch(() => {}); }
+        layerToken++; removeLayer(); hideSheet(); tapAudio.pause();
         for (const [, url] of objectUrls.entries()) URL.revokeObjectURL(url);
         objectUrls.clear();
         const img = document.getElementById('madinahPageImg'); if (img) img.removeAttribute('src');
@@ -2786,6 +2817,7 @@
       }
 
       function stopMadinahQari() {
+        tapAudio.pause();
         madinahQariPlaying = false;
         madinahQariSession++;
         madinahQariQueue = [];
@@ -2840,6 +2872,13 @@
 
       async function fetchPageVerseRange(pageNum) {
         if (madinahPageVerseCache.has(pageNum)) return madinahPageVerseCache.get(pageNum);
+        const got = await getPage(pageNum), doc = got && parseSvg(await got.blob.text());
+        if (doc) {
+          const seen = new Map();
+          doc.querySelectorAll('.ayahPolygon').forEach(x => { const surah = Number(x.getAttribute('surah')), ayah = Number(x.getAttribute('ayah')); if (surah && ayah) seen.set(surah * 1000 + ayah, { surah, ayah }); });
+          const list = [...seen.keys()].sort((a, b) => a - b).map(k => seen.get(k));
+          if (list.length) { madinahPageVerseCache.set(pageNum, list); return list; }
+        }
         const endpoints = [
           `https://api.quran.com/api/v4/verses/by_page/${pageNum}?per_page=50`,
           `https://api.alquran.cloud/v1/page/${pageNum}/quran-uthmani`
