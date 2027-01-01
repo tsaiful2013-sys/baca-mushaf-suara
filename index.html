@@ -849,7 +849,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.34</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.35</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -902,7 +902,7 @@
           <span id="madinahFsTitle">Al-Fatihah</span>
           <span id="madinahJuz"></span>
         </div>
-        <span class="madinah-ver">v2.34</span>
+        <span class="madinah-ver">v2.35</span>
         <button type="button" id="btnMadinahSettings" aria-label="Pengaturan">⚙</button>
       </div>
 
@@ -2661,6 +2661,45 @@
         if (cur) out.push(cur);
         return out;
       }
+      /* Pola pembaca PDF: satu utterance per kalimat, putus hanya di tanda baca, jeda singkat */
+      function splitSentences(text) {
+        const clean = text.replace(/\uFDFA/g, ' shallallahu alaihi wasallam ')
+          .replace(/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]+/g, ' ');
+        const blocks = []; let cur = '';
+        for (const raw of clean.split('\n')) {
+          const line = raw.replace(/\s+/g, ' ').trim();
+          if (!line) { if (cur) blocks.push(cur); cur = ''; continue; }
+          if (cur && (/^(\d+[.)]|[a-z][.)]|[•\-–—])\s/i.test(line) || /[.!?:;]["'”’)\]]*$/.test(cur))) { blocks.push(cur); cur = line; }
+          else cur = cur ? cur + ' ' + line : line;
+        }
+        if (cur) blocks.push(cur);
+        const end = /(?<!\b(?:Dr|H|M|No|Hal|dll|dsb|dkk|Saw|Swt|ra|as|QS|HR|H\.R|Q\.S))[.!?]+["'”’)\]]*(?=\s|$)/gi;
+        const out = [];
+        for (const b of blocks) {
+          let last = 0, m; end.lastIndex = 0;
+          while ((m = end.exec(b))) {
+            const part = b.slice(last, end.lastIndex).trim();
+            if (/^\(?\d+[.)]$/.test(part)) continue;
+            if (part) out.push(part);
+            last = end.lastIndex;
+          }
+          if (b.slice(last).trim()) out.push(b.slice(last).trim());
+        }
+        return out.filter(x => /[\p{L}\p{N}]/u.test(x));
+      }
+      let readUtter = null;
+      function sayNative(text, session, done) {
+        const u = readUtter = new SpeechSynthesisUtterance(text), voice = pickVoice();
+        u.lang = voice ? voice.lang : 'id-ID'; if (voice) u.voice = voice;
+        u.rate = Number(settings.rate) || 1.0; u.pitch = Number(settings.pitch) || 1.0;
+        u.volume = Number(settings.transVol ?? 1);
+        u.onend = () => { if (session === playbackSession && isPlaying) setTimeout(done, 400); };
+        u.onerror = (e) => {
+          if (session !== playbackSession || e.error === 'interrupted' || e.error === 'canceled') return;
+          stopReading(); toast('Suara TTS gagal: ' + e.error);
+        };
+        window.speechSynthesis.speak(u);
+      }
       function toggleRead() {
         if (isReading()) return stopReading();
         const body = $u('bmsBody'), voice = $u('voiceMode');
@@ -2668,13 +2707,13 @@
         if (!body.dataset.ready) return;
         if (Number(settings.transVol ?? 1) <= 0) { toast('Volume terjemah masih 0. Naikkan di Pengaturan.'); return; }
         stopMadinahQari(); stopAudio();
-        const parts = chunkText(body.textContent);
+        const sentences = splitSentences(body.textContent), parts = hasSpeech ? sentences : sentences.flatMap(chunkText);
         readSession = ++playbackSession; isPlaying = true; isPaused = false; consecutiveAudioErrors = 0;
         const session = readSession; let i = 0;
         const next = () => {
           if (session !== playbackSession || !isPlaying) return readLabel();
           if (i >= parts.length) return stopReading();
-          speakText(parts[i++], next);
+          if (hasSpeech) sayNative(parts[i++], session, next); else speakText(parts[i++], next);
         };
         updatePlayPauseBtn(); readLabel(); next();
       }
