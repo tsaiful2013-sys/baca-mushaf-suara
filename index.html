@@ -118,7 +118,7 @@
     }
     .topbar button { padding: 5px 7px; font-size: 11px; white-space: nowrap; }
     button.gold { background: var(--gold); color: #fff; border-color: var(--gold); }
-    body:not([data-theme="light"]):not([data-theme="sepia"]) button.gold { color: #14120d; }
+    body:not([data-theme="light"]):not([data-theme="sepia"]) button.gold { color: #fff; }
 
     /* Frontpage */
     .frontpage { max-width: 780px; margin: 0 auto; padding: 0 12px 24px; }
@@ -158,7 +158,7 @@
     .resume-label { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .resume-main { font-size: 11.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .resume-mini-btn {
-      background: var(--gold); color: #14120d; border: 0; border-radius: 6px;
+      background: var(--gold); color: #fff; border: 0; border-radius: 6px;
       padding: 2px 6px; font-size: 9.5px; font-weight: 700; flex: 0 0 auto;
     }
     .search-box {
@@ -189,7 +189,7 @@
       background: var(--card); border: 1px solid var(--border); color: var(--muted); font-size: 13px; font-weight: 600;
     }
     .surah-chip.active { background: var(--gold); color: #fff; border-color: var(--gold); }
-    body:not([data-theme="light"]):not([data-theme="sepia"]) .surah-chip.active { color: #14120d; }
+    body:not([data-theme="light"]):not([data-theme="sepia"]) .surah-chip.active { color: #fff; }
     main { max-width: 760px; margin: 0 auto; padding: 12px; min-height: 70vh; }
     .surah-head {
       text-align: center; background: var(--card); border: 1px solid var(--border);
@@ -201,11 +201,11 @@
       padding: 16px 14px; margin-bottom: 12px; cursor: pointer;
     }
     .mode-btn.active-mode { background: var(--gold); color: #fff; border-color: var(--gold); }
-    body:not([data-theme="light"]):not([data-theme="sepia"]) .mode-btn.active-mode { color: #14120d; }
+    body:not([data-theme="light"]):not([data-theme="sepia"]) .mode-btn.active-mode { color: #fff; }
     .ayah-card.last-read, .ayah-card.playing { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
     .ayah-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
     .ayah-num { background: var(--gold); color: #fff; font-weight: 700; border-radius: 999px; padding: 3px 10px; font-size: 12px; }
-    body:not([data-theme="light"]):not([data-theme="sepia"]) .ayah-num { color: #14120d; }
+    body:not([data-theme="light"]):not([data-theme="sepia"]) .ayah-num { color: #fff; }
     .arabic { font-family: var(--arabic-font); font-variant-ligatures: contextual; font-size: var(--arabic-size); line-height: 2.15; text-align: right; direction: rtl; margin-bottom: 12px; color: var(--arabic-text); }
     .ayah-card.wbw-active .arabic { display: none; }
     .word-by-word {
@@ -275,7 +275,7 @@
 
     .view-switch-bar { display: flex; gap: 6px; padding: 6px 8px; background: var(--card); border-bottom: 1px solid var(--border); }
     .view-switch-bar button { flex: 1 1 0; padding: 5px 6px; font-size: 11px; white-space: nowrap; }
-    .view-switch-bar button.active { background: var(--gold); color: #14120d; border-color: var(--gold); }
+    .view-switch-bar button.active { background: var(--gold); color: #fff; border-color: var(--gold); }
     .workspace-layout { display: grid; grid-template-columns: 1fr; gap: 12px; max-width: 1280px; margin: 0 auto; padding: 0 8px; }
     @media (min-width: 960px) {
       .workspace-layout.side-by-side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
@@ -478,7 +478,7 @@
     .jump-ayah-btn:hover, .jump-ayah-btn:active {
       background: var(--gold);
       border-color: var(--gold);
-      color: #14120d;
+      color: #fff;
     }
     .jump-ayah-btn.open-start {
       grid-column: 1 / -1;
@@ -627,10 +627,15 @@
       }
     }
 
-    button.pressed { background: #d4a843 !important; color: #111 !important; }
+    button.pressed { background: #d4a843 !important; color: #fff !important; }
     #bmsToast { position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); z-index: 9999; max-width: 86vw; padding: 10px 14px; border-radius: 10px; background: #222; color: #fff; font-size: 13px; text-align: center; }
 
-    body .madinah-fs-top #btnMadinahExit { background: var(--gold); color: #14120d; border-color: var(--gold); font-size: 11px; font-weight: 700; padding: 6px 10px; white-space: nowrap; }
+    .madinah-fs-top button { font-size: 11px; padding: 6px 8px; white-space: nowrap; flex: 0 0 auto; }
+    .madinah-head { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    #madinahFsTitle { color: var(--gold); font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #madinahJuz { font-size: 9px; line-height: 1.25; opacity: .75; white-space: nowrap; }
+    #madinahPageNum { position: absolute; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    #madinahQariStatus, #madinahLastReadBadge, #btnJump { display: none !important; }
     .madinah-ver { font-size: 9px; opacity: .6; white-space: nowrap; }
 
     /* Resume History Dropdowns & Long-Press Delete Pop-up */
@@ -805,7 +810,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.26</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.27</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -814,12 +819,7 @@
             <span class="resume-mini-btn">Riwayat ▾</span>
           </div>
         </div>
-        <div class="resume-card" id="resumeCardMadinah">
-          <div class="resume-card-top">
-            <span class="resume-label">Terakhir Mushaf</span>
-            <span class="resume-mini-btn">Riwayat ▾</span>
-          </div>
-        </div>
+        
       </div>
     </div>
     <input type="search" class="search-box" id="searchSurah" placeholder="Cari nomor atau nama surah (misal: 36 atau Yasin)..." />
@@ -857,16 +857,14 @@
     </main>
 
     <section id="madinahView" class="madinah-stage hidden" aria-label="Mushaf Madinah">
-      <div class="madinah-fs-top">
-        <div style="display:flex;align-items:center;gap:6px;min-width:0;">
-          <button type="button" id="btnMadinahExit">Mode Surah</button>
-          <span class="madinah-fs-meta" id="madinahFsTitle">Hal 1 · Al-Fatihah</span>
-          <span class="madinah-ver">v2.26</span>
+      <div class="madinah-fs-top" style="gap:5px;">
+        <button type="button" id="btnMadinahExit">Mode Surah</button>
+        <div class="madinah-head">
+          <span id="madinahFsTitle">Al-Fatihah</span>
+          <span id="madinahJuz"></span>
         </div>
-        <div style="display:flex;align-items:center;gap:5px;flex:0 0 auto;">
-          <button type="button" id="btnMadinahJump">Lompat ke...</button>
-          <button type="button" id="btnMadinahSettings">⚙</button>
-        </div>
+        <button type="button" id="btnMadinahJump">Lompat ke</button>
+        <button type="button" id="btnMadinahHistory">Riwayat ▾</button>
       </div>
 
       <div class="madinah-canvas-wrap" id="madinahSwipeWrap">
@@ -878,7 +876,10 @@
       </div>
 
       <div class="madinah-fs-bottom">
-        <div style="display:flex;flex-direction:column;min-width:0;flex:1;">
+        <div style="display:flex;align-items:center;gap:6px;flex:1;min-width:0;">
+          <button type="button" id="btnMadinahSettings" aria-label="Pengaturan">⚙</button>
+          <span class="madinah-ver">v2.27</span>
+          <span id="madinahPageNum">Hal 1</span>
           <span class="madinah-qari-status" id="madinahQariStatus">Qari Halaman: Siap</span>
           <span class="hint" id="madinahLastReadBadge" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Belum ditandai</span>
         </div>
@@ -2077,14 +2078,14 @@
 
     document.getElementById('btnBackHome').onclick = () => showFrontpage(true);
     document.getElementById('resumeCardSurah').onclick = (e) => { e.stopPropagation(); openResumeHistoryMenu('surah', e.currentTarget); };
-    document.getElementById('resumeCardMadinah').onclick = (e) => { e.stopPropagation(); openResumeHistoryMenu('madinah', e.currentTarget); };
+    document.getElementById('btnMadinahHistory').onclick = (e) => { e.stopPropagation(); openResumeHistoryMenu('madinah', e.currentTarget); };
     document.addEventListener('click', (e) => {
       const delM = document.getElementById('deleteHistoryModal');
       if (delM && delM.classList.contains('open')) return;
       if (e.target.closest && e.target.closest('.delete-modal-card')) return;
       const menu = document.getElementById('resumeHistoryMenu');
       const cardSurah = document.getElementById('resumeCardSurah');
-      const cardMadinah = document.getElementById('resumeCardMadinah');
+      const cardMadinah = document.getElementById('btnMadinahHistory');
       if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) &&
           !(cardSurah && cardSurah.contains(e.target)) && !(cardMadinah && cardMadinah.contains(e.target))) {
         closeResumeHistoryMenu();
@@ -2116,7 +2117,7 @@
       renderResumeCard();
       const menu = document.getElementById('resumeHistoryMenu');
       const prevScroll = menu ? menu.scrollTop : 0;
-      const anchor = document.getElementById(kind === 'surah' ? 'resumeCardSurah' : 'resumeCardMadinah');
+      const anchor = document.getElementById(kind === 'surah' ? 'resumeCardSurah' : 'btnMadinahHistory');
       if (anchor) {
         activeHistoryDropdown = null;
         openResumeHistoryMenu(kind, anchor, { skipPushState: true, scrollTop: prevScroll });
@@ -2147,11 +2148,32 @@
       return SURAHS.find(x => x[0] === found) || SURAHS[0];
     }
 
+    // Juz dari tabel halaman awal; hizb dari quran.com lalu disimpan
+    const JUZ_START = [1,22,42,62,82,102,121,142,162,182,201,222,242,262,282,302,322,342,362,382,402,422,442,462,482,502,522,542,562,582];
+    let juzShownPage = 0;
+    async function showJuzHizb(p) {
+      const el = document.getElementById('madinahJuz'); if (!el) return;
+      juzShownPage = p;
+      const paint = (juz, hizb) => { el.innerHTML = `Juz ${juz}${hizb ? `<br>Hizb ${hizb}` : ''}`; };
+      let saved = {}; try { saved = JSON.parse(localStorage.getItem('bms_page_juz_v1') || '{}'); } catch {}
+      if (saved[p]) return paint(saved[p][0], saved[p][1]);
+      paint(JUZ_START.filter(x => x <= p).length, 0);
+      try {
+        const res = await fetch(`https://api.quran.com/api/v4/verses/by_page/${p}?per_page=1`);
+        const v = (await res.json()).verses[0];
+        if (!v.juz_number || !v.hizb_number) return;
+        try { saved = JSON.parse(localStorage.getItem('bms_page_juz_v1') || '{}'); saved[p] = [v.juz_number, v.hizb_number]; localStorage.setItem('bms_page_juz_v1', JSON.stringify(saved)); } catch {}
+        if (juzShownPage === p) paint(v.juz_number, v.hizb_number);
+      } catch {}
+    }
     function updateMadinahFsBadges(pageNum) {
       const p = Number(pageNum || getLastPage() || 1);
       const s = getSurahByPage(p);
       const titleEl = document.getElementById('madinahFsTitle');
-      if (titleEl && s) titleEl.textContent = `Hal ${p} · ${s[1]}`;
+      if (titleEl && s) titleEl.textContent = s[1];
+      const numEl = document.getElementById('madinahPageNum');
+      if (numEl) numEl.textContent = `Hal ${p}`;
+      showJuzHizb(p);
       const badgeEl = document.getElementById('madinahLastReadBadge');
       const last = getLastRead();
       if (badgeEl) {
@@ -2971,7 +2993,7 @@
         document.getElementById('tabModeSurah').onclick = () => setMode('surah');
         document.getElementById('tabModeMadinah').onclick = () => setMode('madinah');
         document.getElementById('tabModeJump').onclick = () => openJumpModal('jump');
-        document.getElementById('btnMadinahExit').onclick = () => { exitToFrontpage(); };
+        document.getElementById('btnMadinahExit').onclick = () => { setTimeout(exitToFrontpage, 200); };
         const qariBtn = document.getElementById('btnMadinahQari');
         if (qariBtn) qariBtn.onclick = toggleMadinahQari;
         document.getElementById('btnMadinahJump').onclick = () => openJumpModal('jump');
