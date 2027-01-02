@@ -78,12 +78,18 @@ function berikut(){const n=now(),s=n.getHours()*3600+n.getMinutes()*60+n.getSeco
  for(let i=0;i<2;i++){const d=new Date(n);d.setDate(n.getDate()+i);
   for(const[nm,m]of daftar(d)){const sisa=i*86400+m*60-s;if(sisa>0)return{nm,m,sisa,hari:i,d}}}}
 let geser=0;
+// shalat yang baru masuk (maksimal 20 menit)
+function lewat(){const n=now(),s=n.getHours()*3600+n.getMinutes()*60+n.getSeconds();
+ for(const i of[0,-1]){const d=new Date(n);d.setDate(n.getDate()+i);
+  for(const[nm,m]of daftar(d)){if(["Qiyam","Imsak","Terbit","Duha"].includes(nm))continue;const sudah=s-i*86400-m*60;if(sudah>=0&&sudah<1200)return{nm,m,sudah,d}}}}
+const HB=["Muharam","Safar","Rabiulawal","Rabiulakhir","Jumadilawal","Jumadilakhir","Rajab","Syakban","Ramadan","Syawal","Zulkaidah","Zulhijah"];
+function hijriah(d){const pt=new Intl.DateTimeFormat("en-u-ca-islamic-umalqura",{day:"numeric",month:"numeric",year:"numeric"}).formatToParts(d),g=t=>parseInt(pt.find(x=>x.type===t).value,10);return`${g("day")} ${HB[g("month")-1]} ${g("year")} H`}
 const lama=s=>{const m=Math.ceil(s/60),j=Math.floor(m/60);return(j?j+" jam ":"")+(m%60?m%60+" menit":"")};
-function render(){const n=now(),d=new Date(n);d.setDate(n.getDate()+geser);const b=berikut(),a=daftar(d);
- $("lok").textContent=S.nama;$("nm").textContent=b.nm;$("jm").textContent=fmt(b.m);$("sisa").textContent=lama(b.sisa)+" lagi";
+function render(){const n=now(),d=new Date(n);d.setDate(n.getDate()+geser);const l=lewat(),b=l||berikut(),a=daftar(d),mnt=l?Math.floor(l.sudah/60):0;
+ $("lok").textContent=S.nama;$("nm").textContent=(l?"« ":"» ")+b.nm;$("jm").textContent=fmt(b.m);$("sisa").textContent=l?(mnt?"Lewat "+mnt+" menit":"Baru saja masuk"):lama(b.sisa)+" lagi";
  $("tm").textContent=d.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
  const h=new Date(d);h.setDate(h.getDate()+ +S.hij);
- try{$("th").textContent=new Intl.DateTimeFormat("id-u-ca-islamic-umalqura",{day:"numeric",month:"long",year:"numeric"}).format(h)}catch(e){$("th").textContent=""}
+ try{$("th").textContent=hijriah(h)}catch(e){$("th").textContent=""}
  $("list").innerHTML="";a.forEach(([nm,m])=>{const r=document.createElement("div");r.className="row"+(b.d.toDateString()==d.toDateString()&&b.nm==nm?" next":"");r.innerHTML="<span></span><span>"+fmt(m)+"</span>";r.firstChild.textContent=nm;$("list").append(r)});
  const xy=(m,r)=>{const g=(m/1440*360+180)*R;return[50+r*Math.sin(g),50-r*Math.cos(g)]};
  const t=hitung(n),[x1,y1]=xy(t.tb,42),[x2,y2]=xy(t.ma,42),[nx,ny]=xy(n.getHours()*60+n.getMinutes(),42);

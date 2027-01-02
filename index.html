@@ -830,9 +830,7 @@
     #shalatBox { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; background: #11110f; padding-top: env(safe-area-inset-top); }
     #shalatBox button { flex: none; text-align: left; background: #1d1c18; color: #d4a843; border: 0; padding: 12px 16px; font: inherit; }
     #shalatBox iframe { flex: 1; width: 100%; border: 0; }
-    #bmsMenu { display: grid; grid-template-columns: repeat(3, 1fr); }
-    #bmsMenu[hidden] { display: none; }
-    #bmsMenu select { grid-column: 2; min-width: 0; background: #2d2b24; color: #f3efe4; border: 1px solid #55503f; border-radius: 8px; font: inherit; font-size: 12px; padding: 6px 2px; text-align: center; }
+    #bmsUlang { width: 34px; flex: none; background: #2d2b24; color: #f3efe4; border: 1px solid #55503f; border-radius: 8px; font: inherit; font-size: 13px; text-align: center; padding: 0; }
   </style>
 </head>
 <body data-theme="dark">
@@ -861,7 +859,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v3.00</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v3.01</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -914,7 +912,7 @@
           <span id="madinahFsTitle">Al-Fatihah</span>
           <span id="madinahJuz"></span>
         </div>
-        <span class="madinah-ver">v3.00</span>
+        <span class="madinah-ver">v3.01</span>
         <button type="button" id="btnMadinahSettings" aria-label="Pengaturan">⚙</button>
       </div>
 
@@ -2923,8 +2921,7 @@
       }
       function buildUI() {
         ui = document.createElement('div');
-        ui.innerHTML = '<div id="bmsShade" hidden></div><div id="bmsMenu" hidden><button type="button" data-a="tr">Terjemah</button><button type="button" data-a="play">Putar Qari</button><button type="button" data-a="tafsir">Tafsir</button><select id="bmsUlang" aria-label="Berapa kali diulang">'
-          + [1,2,3,4,5,6,7,8,9,10,15,20,30,40,50,100].map(n => `<option value="${n}">Ulang ${n}×</option>`).join('') + '</select></div>'
+        ui.innerHTML = '<div id="bmsShade" hidden></div><div id="bmsMenu" hidden><button type="button" data-a="tr">Terjemah</button><button type="button" data-a="play">Putar Qari</button><input id="bmsUlang" type="text" inputmode="numeric" maxlength="4"><button type="button" data-a="tafsir">Tafsir</button></div>'
           + '<div id="bmsPanel" hidden><div id="bmsHead"><b></b><button type="button" data-a="back" aria-label="Kembali">✕</button></div><div id="bmsTabs">'
           + Object.entries(TAFSIR).map(([k, v]) => `<button type="button" data-tab="${k}">${v}</button>`).join('') + '<button type="button" data-a="read">🔊 Baca</button></div><div id="bmsRow"><div id="bmsBody"></div><div id="bmsVol" aria-label="Volume baca: geser naik turun"></div></div></div>';
         ui.onclick = (e) => {
@@ -2939,7 +2936,14 @@
         document.body.appendChild(ui);
         setupVolumeSwipe($u('bmsVol'));
         setupPlayerGestures(ui);
-        $u('bmsUlang').onchange = (e) => { settings.ulangAyat = Number(e.target.value); applySettings(); };
+        const ulang = $u('bmsUlang');
+        ulang.onfocus = () => { ulang.select(); $u('bmsMenu').style.top = '64px'; };
+        ulang.oninput = () => {
+          let n = Number(ulang.value.replace(/\D/g, ''));
+          if (n > 100) { n = 100; toast('Maks 100'); }
+          ulang.value = n || '';
+          settings.ulangAyat = n || 1; applySettings();
+        };
       }
       function placeMenu() {
         const menu = $u('bmsMenu'), img = $u('madinahPageImg').getBoundingClientRect();
