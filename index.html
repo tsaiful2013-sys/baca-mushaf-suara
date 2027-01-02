@@ -841,6 +841,7 @@
     .topbar #btnSettings { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 17px; }
     #voiceMode { visibility: hidden; }
      .header-last-madinah { display: none !important; }
+      .frontpage-sticky-top { padding-top: 0 !important; }
     header:has(#btnBackHome:not(.hidden)) #headerTitle { visibility: hidden; }
   </style>
 </head>
@@ -2414,6 +2415,7 @@
       }
     }
     window.addEventListener('resize', syncHeaderPadding);
+    new ResizeObserver(() => { if (document.querySelector('header').offsetHeight) syncHeaderPadding(); }).observe(document.querySelector('header'));
 
     const KEY_OFFLINE_PROMPT = 'bms_offline_prompt_shown_v1', KEY_OFFLINE_DONE = 'bms_offline_complete_v1';
     let isDownloadingAll = false;
