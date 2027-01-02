@@ -840,11 +840,17 @@
     header:has(#btnBackHome:not(.hidden)) .header-last-madinah { display: none; }
     .topbar #btnSettings { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 17px; }
     #voiceMode { visibility: hidden; }
-     .header-last-madinah { display: none !important; }
-      .frontpage-sticky-top { padding-top: 0 !important; }
+    .header-last-madinah { display: none !important; }
     header:has(#btnBackHome:not(.hidden)) #headerTitle { visibility: hidden; }
-      #btnPickMadinahFiles { display: none !important; }
-</style>
+    .frontpage-sticky-top { padding-top: 0 !important; }
+    #btnPickMadinahFiles { display: none !important; }
+    #voiceMode { display: none; }
+    .dock-top .dock-controls { margin-left: auto; gap: 4px; }
+    .dock-top .dock-controls > button { min-width: 34px; padding-left: 4px; padding-right: 4px; }
+    #bmsPlayer { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 9001; display: flex; gap: 6px; padding: 6px; background: #1d1c18; border: 1px solid #d4a843; border-radius: 14px; }
+    #bmsPlayer[hidden] { display: none; }
+    #bmsPlayer button { width: 52px; height: 40px; background: #2d2b24; color: #f3efe4; border: 1px solid #55503f; border-radius: 10px; font-size: 14px; }
+  </style>
 </head>
 <body data-theme="dark">
   <header>
@@ -872,7 +878,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v3.03</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v3.04</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -925,7 +931,7 @@
           <span id="madinahFsTitle">Al-Fatihah</span>
           <span id="madinahJuz"></span>
         </div>
-        <span class="madinah-ver">v3.03</span>
+        <span class="madinah-ver">v3.04</span>
         <button type="button" id="btnMadinahSettings" aria-label="Pengaturan">⚙</button>
       </div>
 
@@ -960,8 +966,10 @@
       <button type="button" onclick="bukaShalat()" style="flex:none">🕌 Shalat</button>
       <span class="dock-status" id="voiceMode"></span>
       <div class="dock-controls">
-        <button id="btnPlayPause" title="Play / Pause">Play</button>
-        <button id="btnStopOnly" title="Stop bacaan">Stop</button>
+        <button id="btnStopOnly" title="Stop bacaan">■</button>
+        <button id="btnPrevAyah" title="Mundur 1 ayat">◀◀</button>
+        <button id="btnPlayPause" title="Play / Pause">▶</button>
+        <button id="btnNextAyah" title="Maju 1 ayat">▶▶</button>
         <div class="timer-dd-wrap" style="position:relative;">
           <button type="button" id="btnTimerMenu" class="timer-dd-btn">Timer: 20m ▾</button>
           <div id="timerMenu" class="timer-dd-menu hidden" role="menu">
@@ -1949,7 +1957,7 @@
     }
     function updatePlayPauseBtn() {
       const btn = document.getElementById('btnPlayPause');
-      if (btn) { btn.textContent = (isPlaying && !isPaused) ? 'Pause' : 'Play'; btn.classList.toggle('gold', isPlaying && !isPaused); }
+      if (btn) { btn.textContent = (isPlaying && !isPaused) ? '❚❚' : '▶'; btn.classList.toggle('gold', isPlaying && !isPaused); }
     }
     function stopAudio() {
       playbackSession += 1; lastScrolledAyah = null; activePlayAyah = null;
@@ -2124,6 +2132,19 @@
     });
     document.addEventListener('focusin', (e) => { if (e.target.classList?.contains('ulang')) e.target.select(); });
     document.addEventListener('focusout', (e) => { if (e.target.classList?.contains('ulang')) e.target.value = settings.ulangAyat || 1; });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.classList?.contains('ulang')) { e.preventDefault(); e.target.blur(); }
+    });
+    let topMenu = null;
+    function geserMenu() {
+      const m = document.getElementById('bmsMenu'), vv = window.visualViewport;
+      if (!m || !vv || topMenu === null) return;
+      if (document.activeElement?.id === 'bmsUlang') m.style.top = Math.min(parseFloat(topMenu), vv.offsetTop + vv.height - m.offsetHeight - 8) + 'px';
+      else { m.style.top = topMenu; topMenu = null; }
+    }
+    document.addEventListener('focusin', (e) => { if (e.target.id === 'bmsUlang') topMenu ??= document.getElementById('bmsMenu').style.top; });
+    document.addEventListener('focusout', (e) => { if (e.target.id === 'bmsUlang') setTimeout(geserMenu, 300); });
+    window.visualViewport?.addEventListener('resize', geserMenu);
     function speakAyah(idx) { suppressAutoScrollOnce = true; startSequence([{ type: 'trans', idx }], false); }
 
     document.getElementById('btnQariCont').onclick = () => { setActiveMode('qariCont'); playByMode(getVisibleStartIndex()); };
@@ -2132,6 +2153,18 @@
     document.getElementById('btnTransCont').onclick = () => { setActiveMode('transCont'); playByMode(getVisibleStartIndex()); };
     document.getElementById('btnPlayPause').onclick = togglePlayPause;
     document.getElementById('btnStopOnly').onclick = stopAudio;
+    function lompatAyat(arah) {
+      const seq = playbackSeq.slice(), now = seq[Math.max(0, seqIndex - 1)];
+      const cur = now ? now.idx ?? seq[seqIndex]?.idx ?? 0 : getResumePlayIndex() ?? getVisibleStartIndex();
+      const t = cur + arah;
+      if (t < 0 || t >= currentAyahs.length) return;
+      const satuAyat = seq.length && seq.every(x => x.idx === seq[0].idx);
+      if (satuAyat && seq.every(x => x.type === 'qari')) startSequence(seq.map(() => ({ type: 'qari', idx: t })), false);
+      else if (satuAyat && seq.length === 1) startSequence([{ type: 'trans', idx: t }], false);
+      else playByMode(t);
+    }
+    document.getElementById('btnPrevAyah').onclick = () => lompatAyat(-1);
+    document.getElementById('btnNextAyah').onclick = () => lompatAyat(1);
 
     let touchX = 0, touchY = 0, touchActive = false;
     const readerView = document.getElementById('readerView');
@@ -2764,6 +2797,64 @@
       }
 
       window.bmsToast = toast;
+
+      /* Pemutar mushaf: stop, mundur, play/jeda, maju (per ayat) */
+      let ayahAktif = false, halJeda = false, mulaiAkhir = false, langkahHalaman = null, pindahAyat = false;
+      const pemutar = document.createElement('div');
+      pemutar.id = 'bmsPlayer'; pemutar.hidden = true;
+      pemutar.innerHTML = '<button type="button" data-p="stop" aria-label="Stop">■</button><button type="button" data-p="-1" aria-label="Mundur 1 ayat">◀◀</button><button type="button" data-p="jeda" aria-label="Play atau jeda">❚❚</button><button type="button" data-p="1" aria-label="Maju 1 ayat">▶▶</button>';
+      document.body.appendChild(pemutar);
+      setInterval(() => {
+        const aktif = (madinahQariPlaying || ayahAktif) && document.body.classList.contains('in-madinah-fs') && (!ui || $u('bmsPanel').hidden);
+        pemutar.hidden = !aktif;
+        const jeda = madinahQariPlaying ? halJeda : tapAudio.paused;
+        pemutar.querySelector('[data-p="jeda"]').textContent = jeda ? '▶' : '❚❚';
+      }, 250);
+      async function ayatSebelah(arah) {
+        if (pindahAyat) return;
+        let { s, a } = sel;
+        const jumlah = (n) => SURAHS.find(x => x[0] === n)[2];
+        a += arah;
+        if (a < 1) { if (s === 1) return; s--; a = jumlah(s); }
+        else if (a > jumlah(s)) { if (s === 114) return; s++; a = 1; }
+        pindahAyat = true;
+        try {
+          tapAudio.pause();
+          const cocok = () => [...document.querySelectorAll('.bms-ayah-layer .ayahPolygon')].filter(x => Number(x.getAttribute('surah')) === s && Number(x.getAttribute('ayah')) === a);
+          if (!cocok().length) {
+            const { page, found } = await findAyahPage(s, a);
+            if (found) { await openPage(page); for (let i = 0; i < 40 && !cocok().length; i++) await wait(50); }
+          }
+          sel = { s, a };
+          document.querySelectorAll('.bms-ayah-layer .sel').forEach(x => x.classList.remove('sel'));
+          cocok().forEach(x => x.classList.add('sel'));
+          playAyah();
+        } finally { pindahAyat = false; }
+      }
+      pemutar.onclick = (e) => {
+        const p = e.target.dataset.p; if (!p) return;
+        if (madinahQariPlaying) {
+          const au = madinahQariAudio;
+          if (p === 'stop') return stopMadinahQari();
+          if (!au || !langkahHalaman) return;
+          if (p === 'jeda') { halJeda = !halJeda; if (halJeda) au.pause(); else au.play().catch(() => {}); return; }
+          au.onended = au.onerror = null; au.pause(); halJeda = false;
+          if (p === '-1') {
+            if (madinahQariIdx <= 1 && currentPage > 1) {
+              const hal = currentPage - 1, sesi = ++madinahQariSession;
+              mulaiAkhir = true; langkahHalaman = null;
+              openPage(hal); playMadinahPageContinuous(hal, sesi); return;
+            }
+            madinahQariIdx = Math.max(0, madinahQariIdx - 2);
+          }
+          langkahHalaman();
+        } else if (p === 'stop') {
+          ayahAktif = false; tapAudio.pause();
+          if (!ui || $u('bmsMenu').hidden) document.querySelectorAll('.bms-ayah-layer .sel').forEach(x => x.classList.remove('sel'));
+        } else if (p === 'jeda') {
+          if (tapAudio.paused) tapAudio.play().catch(() => {}); else tapAudio.pause();
+        } else ayatSebelah(Number(p));
+      };
       window.bmsQariAktif = () => madinahQariPlaying || !tapAudio.paused;
 
       /* Menu ayat */
@@ -2971,7 +3062,6 @@
         setupVolumeSwipe($u('bmsVol'));
         setupPlayerGestures(ui);
         const ulang = $u('bmsUlang');
-        ulang.onfocus = () => { ulang.select(); $u('bmsMenu').style.top = '64px'; };
       }
       function placeMenu() {
         const menu = $u('bmsMenu'), img = $u('madinahPageImg').getBoundingClientRect();
@@ -2986,7 +3076,7 @@
       }
       function openSheet(s, a) {
         if (!ui) buildUI();
-        tapAudio.pause(); sel = { s, a }; direct = false;
+        tapAudio.pause(); ayahAktif = false; sel = { s, a }; direct = false;
         $u('bmsShade').hidden = $u('bmsMenu').hidden = false; $u('bmsShade').classList.remove('dim');
         history.pushState({ ...history.state, modal: 'ayah' }, '');
         $u('bmsUlang').value = String(settings.ulangAyat || 1); playLabel(); placeMenu();
@@ -3038,14 +3128,15 @@ $u('bmsTabs').querySelectorAll('[data-tab]').forEach(b => { b.style.display = ki
         } catch { if (req === sheetReq) body.textContent = 'Gagal memuat. Periksa internet lalu tekan lagi.'; }
       }
       function playAyah() {
-        if (!tapAudio.paused) return tapAudio.pause();
+        if (!tapAudio.paused) { ayahAktif = false; return tapAudio.pause(); }
         stopMadinahQari(); stopAudio();
+        ayahAktif = true;
         tapAudio.src = getQariUrls(sel.s, sel.a, null, settings.qari || 'Alafasy_128kbps')[0];
         tapAudio.volume = Number(settings.qariVol ?? 1);
         let ke = 1;
         tapAudio.onended = () => {
           if (ke < (settings.ulangAyat || 1)) { ke++; tapAudio.currentTime = 0; tapAudio.play().catch(playLabel); }
-          else playLabel();
+          else { ayahAktif = false; playLabel(); }
         };
         tapAudio.play().catch(() => { const b = document.querySelector('#bmsMenu [data-a="play"]'); b.textContent = 'Audio gagal'; });
       }
@@ -3090,7 +3181,7 @@ $u('bmsTabs').querySelectorAll('[data-tab]').forEach(b => { b.style.display = ki
         currentPage = p; saveLastPage(p);
         const img = document.getElementById('madinahPageImg');
         if (!img) return;
-        clearMadinahNotice(); hideSheet(); tapAudio.pause(); layerToken++; removeLayer();
+        clearMadinahNotice(); hideSheet(); tapAudio.pause(); ayahAktif = false; layerToken++; removeLayer();
         img.style.display = 'block'; img.style.opacity = '1'; img.style.transform = 'none';
         img.onload = img.onerror = null;
         if (objectUrls.has(p)) img.src = objectUrls.get(p); else img.removeAttribute('src');
@@ -3195,6 +3286,7 @@ $u('bmsTabs').querySelectorAll('[data-tab]').forEach(b => { b.style.display = ki
       }
 
       function stopMadinahQari() {
+        ayahAktif = false; halJeda = false; langkahHalaman = null;
         tapAudio.pause();
         madinahQariPlaying = false;
         madinahQariSession++;
@@ -3360,7 +3452,8 @@ $u('bmsTabs').querySelectorAll('[data-tab]').forEach(b => { b.style.display = ki
         nextPageQueue = upcoming;
         madinahQariQueue = await queuePromise;
         if (!madinahQariPlaying || session !== madinahQariSession) return;
-        madinahQariIdx = 0;
+        madinahQariIdx = mulaiAkhir ? Math.max(0, madinahQariQueue.length - 1) : 0;
+        mulaiAkhir = false;
         const playNextInQueue = () => {
           if (!madinahQariPlaying || session !== madinahQariSession) return;
           if (madinahQariIdx >= madinahQariQueue.length) {
@@ -3394,6 +3487,7 @@ $u('bmsTabs').querySelectorAll('[data-tab]').forEach(b => { b.style.display = ki
           };
           madinahQariAudio.play().catch(() => setTimeout(playNextInQueue, 250));
         };
+        langkahHalaman = playNextInQueue;
         playNextInQueue();
       }
 
