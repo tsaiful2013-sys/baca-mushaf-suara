@@ -650,7 +650,9 @@
     #madinahFsTitle { line-height: 20px; }
     .madinah-fs-bottom { gap: 5px; }
     .madinah-fs-bottom button { font-size: 11px; padding: 6px 8px; white-space: nowrap; flex: 0 0 auto; }
-    body .madinah-fs-bottom #madinahPageNum { position: static; transform: none; flex: 1; text-align: center; }
+    body .madinah-fs-bottom #madinahPageNum { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); }
+    .madinah-fs-bottom, .madinah-fs-bottom > div { gap: 4px !important; }
+    .madinah-fs-bottom button { padding-left: 6px; padding-right: 6px; }
 
     /* Resume History Dropdowns & Long-Press Delete Pop-up */
     .resume-card { position: relative; user-select: none; -webkit-user-select: none; }
@@ -859,7 +861,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.38</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v3.00</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -912,7 +914,7 @@
           <span id="madinahFsTitle">Al-Fatihah</span>
           <span id="madinahJuz"></span>
         </div>
-        <span class="madinah-ver">v2.38</span>
+        <span class="madinah-ver">v3.00</span>
         <button type="button" id="btnMadinahSettings" aria-label="Pengaturan">⚙</button>
       </div>
 
@@ -927,7 +929,7 @@
       <div class="madinah-fs-bottom">
         <div style="display:flex;align-items:center;gap:5px;flex:1;min-width:0;">
           <button type="button" id="btnMadinahJump">Lompat ke</button>
-          <button type="button" onclick="bukaShalat()" aria-label="Jadwal Shalat" style="padding-left:8px;padding-right:8px;flex:none">🕌</button>
+          <button type="button" onclick="bukaShalat()" aria-label="Jadwal Shalat">🕌 Shalat</button>
           <button type="button" id="btnMadinahHistory">Riwayat ▾</button>
           <span id="madinahPageNum">Hal 1</span>
 
