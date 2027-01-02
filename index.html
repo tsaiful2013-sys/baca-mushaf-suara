@@ -3705,5 +3705,38 @@ $u('bmsTabs').querySelectorAll('[data-tab]').forEach(b => { b.style.display = ki
     });
     maybeShowOfflinePrompt();
   </script>
+  <script>
+(() => {
+  const LAJU = [1, 1.25, 1.5, 1.75], dipakai = new Set();
+  const level = () => Number(settings.cepatQari) || 0;
+  const atur = (el) => { el.defaultPlaybackRate = el.playbackRate = LAJU[level()]; };
+  const asli = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (/everyayah|islamic\.network|quranicaudio/.test(this.src)) { dipakai.add(this); atur(this); }
+    return asli.call(this);
+  };
+  const css = document.createElement('style');
+  css.textContent = '.dock-top { gap: 4px; } .dock-top button { font-size: 11px; } .dock-top .dock-controls > button { min-width: 30px; padding-left: 3px; padding-right: 3px; } #bmsPlayer button { width: 48px; } button.cepat.on { background: var(--gold); color: #fff; font-weight: 700; }';
+  document.head.appendChild(css);
+  const tombol = [];
+  const label = () => tombol.forEach(b => {
+    b.innerHTML = level() ? level() + '×' : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="pointer-events:none;vertical-align:middle"><path d="M4 18a9 9 0 1 1 16 0"/><path d="M12 14l4-5"/></svg>';
+    b.classList.toggle('on', level() > 0);
+  });
+  function buat() {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'cepat'; b.setAttribute('aria-label', 'Kecepatan qari');
+    b.onclick = (e) => {
+      e.stopPropagation();
+      settings.cepatQari = (level() + 1) % LAJU.length; applySettings();
+      dipakai.forEach(atur); label();
+    };
+    tombol.push(b); return b;
+  }
+  document.getElementById('btnNextAyah')?.after(buat());
+  document.getElementById('bmsPlayer')?.appendChild(buat());
+  label();
+})();
+</script>
 </body>
 </html>
