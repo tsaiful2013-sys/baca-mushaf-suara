@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mushaf-madinah-v37';
+const CACHE_NAME = 'mushaf-madinah-v38';
 const MADINAH_PAGE_CACHE = 'bms-madinah-pages-v17';
 const ONLINE_CACHE = 'bms-madinah-online-v1';
 const PAGE_URL = /(android\.quran\.com\/data\/|cdn\.islamic\.network\/quran\/images\/|everyayah\.com\/data\/QuranPages|quran\.com-images|abarizqon\/quran-pages-images)/;
@@ -6,6 +6,7 @@ const ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './jadwal-shalat.html',
   './icon-madinah-192.png',
   './icon-madinah-512.png'
 ];
