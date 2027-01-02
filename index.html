@@ -850,6 +850,8 @@
     #bmsPlayer { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 9001; display: flex; gap: 6px; padding: 6px; background: #1d1c18; border: 1px solid #d4a843; border-radius: 14px; }
     #bmsPlayer[hidden] { display: none; }
     #bmsPlayer button { width: 52px; height: 40px; background: #2d2b24; color: #f3efe4; border: 1px solid #55503f; border-radius: 10px; font-size: 14px; }
+    body #bmsPlayer { gap: 4px; padding: 4px; border-radius: 12px; }
+    body #bmsPlayer button { width: 36px; height: 30px; font-size: 11px; padding: 0; }
   </style>
 </head>
 <body data-theme="dark">
@@ -878,7 +880,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v3.04</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v3.05</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -931,7 +933,7 @@
           <span id="madinahFsTitle">Al-Fatihah</span>
           <span id="madinahJuz"></span>
         </div>
-        <span class="madinah-ver">v3.04</span>
+        <span class="madinah-ver">v3.05</span>
         <button type="button" id="btnMadinahSettings" aria-label="Pengaturan">⚙</button>
       </div>
 
@@ -2827,8 +2829,15 @@
           }
           sel = { s, a };
           document.querySelectorAll('.bms-ayah-layer .sel').forEach(x => x.classList.remove('sel'));
-          cocok().forEach(x => x.classList.add('sel'));
+          const hit = cocok();
+          hit.forEach(x => x.classList.add('sel'));
+          if (hit.length) {
+            const r = hit[0].getBoundingClientRect();
+            if (r.top < 60 || r.bottom > innerHeight - 70) hit[0].scrollIntoView({ block: 'center', inline: 'nearest' });
+            placeLayer();
+          }
           playAyah();
+          if (!$u('bmsMenu').hidden) placeMenu();
         } finally { pindahAyat = false; }
       }
       pemutar.onclick = (e) => {
@@ -3181,7 +3190,7 @@ $u('bmsTabs').querySelectorAll('[data-tab]').forEach(b => { b.style.display = ki
         currentPage = p; saveLastPage(p);
         const img = document.getElementById('madinahPageImg');
         if (!img) return;
-        clearMadinahNotice(); hideSheet(); tapAudio.pause(); ayahAktif = false; layerToken++; removeLayer();
+        clearMadinahNotice(); if (!pindahAyat) hideSheet(); tapAudio.pause(); ayahAktif = false; layerToken++; removeLayer();
         img.style.display = 'block'; img.style.opacity = '1'; img.style.transform = 'none';
         img.onload = img.onerror = null;
         if (objectUrls.has(p)) img.src = objectUrls.get(p); else img.removeAttribute('src');
@@ -3705,7 +3714,7 @@ $u('bmsTabs').querySelectorAll('[data-tab]').forEach(b => { b.style.display = ki
     });
     maybeShowOfflinePrompt();
   </script>
-  <script>
+<script>
 (() => {
   const LAJU = [1, 1.25, 1.5, 1.75], dipakai = new Set();
   const level = () => Number(settings.cepatQari) || 0;
