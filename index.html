@@ -835,17 +835,21 @@
     #bmsMenu .ulang-wrap input.ulang { height: 100%; background: #2d2b24; border-color: #55503f; }
     .ayah-actions button { min-width: 0; }
     .ayah-actions button:active, .dock button:active { background: var(--gold); border-color: var(--gold); color: #fff; }
+    .daftar-row { padding: 5px 8px; }
+    .daftar-row:has(> .hidden) { display: none; }
+    header:has(#btnBackHome:not(.hidden)) .header-last-madinah { display: none; }
+    .topbar #btnSettings { width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 17px; }
+    #voiceMode { visibility: hidden; }
   </style>
 </head>
 <body data-theme="dark">
   <header>
     <div class="topbar">
       <div class="topbar-left">
-        <button id="btnBackHome" class="hidden">← Daftar Surah</button>
         <div class="title" id="headerTitle">Baca Mushaf Suara</div>
       </div>
       <div class="actions">
-        <button id="btnSettings">Pengaturan</button>
+        <button id="btnSettings" aria-label="Pengaturan" title="Pengaturan">⚙</button>
         <button id="btnJump" class="hidden">Lompat</button>
       </div>
     </div>
@@ -855,6 +859,7 @@
       <button type="button" id="tabModeJump">Lompat ke...</button>
     </div>
     <div class="surah-strip hidden" id="surahStrip"></div>
+    <div class="daftar-row"><button id="btnBackHome" class="hidden">← Daftar Surah</button></div>
         <div class="header-last-madinah" id="headerLastMadinah">Terakhir baca Mushaf: -</div>
     </header>
 
@@ -863,7 +868,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v3.02</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v3.03</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -916,7 +921,7 @@
           <span id="madinahFsTitle">Al-Fatihah</span>
           <span id="madinahJuz"></span>
         </div>
-        <span class="madinah-ver">v3.02</span>
+        <span class="madinah-ver">v3.03</span>
         <button type="button" id="btnMadinahSettings" aria-label="Pengaturan">⚙</button>
       </div>
 
@@ -939,7 +944,7 @@
           <span class="hint" id="madinahLastReadBadge" style="font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Belum ditandai</span>
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex:0 0 auto;">
-          <button type="button" id="btnMadinahQari">▶ Baca Qari</button>
+          <button type="button" id="btnMadinahQari">▶ Qari/Halaman</button>
           <button type="button" class="gold" id="btnMarkMadinah">Tandai</button>
         </div>
       </div>
@@ -1987,7 +1992,7 @@
         if (finished) return; finished = true;
         if (s !== playbackSession || !isPlaying) return;
         consecutiveAudioErrors = isErr ? consecutiveAudioErrors + 1 : 0;
-        if (consecutiveAudioErrors >= 4) { stopAudio(); document.getElementById('voiceMode').textContent = 'Jeda otomatis: audio Qari bermasalah'; return; }
+        if (consecutiveAudioErrors >= 4) { stopAudio(); window.bmsToast?.('Jeda otomatis: audio Qari bermasalah'); return; }
         if (delayMs > 0) setTimeout(() => { if (s === playbackSession && isPlaying && onDone) onDone(); }, delayMs);
         else if (onDone) onDone();
       };
@@ -2022,7 +2027,7 @@
         if (fallbackTimer) clearTimeout(fallbackTimer);
         if (s !== playbackSession || !isPlaying) return;
         consecutiveAudioErrors = isErr ? consecutiveAudioErrors + 1 : 0;
-        if (consecutiveAudioErrors >= 4) { stopAudio(); document.getElementById('voiceMode').textContent = 'Jeda otomatis: gangguan suara/jaringan'; return; }
+        if (consecutiveAudioErrors >= 4) { stopAudio(); window.bmsToast?.('Jeda otomatis: gangguan suara/jaringan'); return; }
         if (onDone) onDone();
       };
       if (hasSpeech) {
@@ -2918,7 +2923,7 @@
         e.stopImmediatePropagation();
         if (n === 2) backToMenu(); else hideUI();
       }, true);
-      const playLabel = () => { const b = document.querySelector('#bmsMenu [data-a="play"]'); if (b) b.textContent = tapAudio.paused ? 'Putar Qari' : 'Hentikan'; };
+      const playLabel = () => { const b = document.querySelector('#bmsMenu [data-a="play"]'); if (b) b.textContent = tapAudio.paused ? 'Qari/Ayat' : 'Hentikan'; };
       tapAudio.onplay = tapAudio.onpause = tapAudio.onended = playLabel;
       /* Volume baca: geser naik/turun di tepi kanan box (tanpa slider) */
       function setupVolumeSwipe(zone) {
@@ -2945,7 +2950,7 @@
       }
       function buildUI() {
         ui = document.createElement('div');
-        ui.innerHTML = '<div id="bmsShade" hidden></div><div id="bmsMenu" hidden><button type="button" data-a="tr">Terjemah</button><button type="button" data-a="play">Putar Qari</button><label class="ulang-wrap"><input id="bmsUlang" class="ulang" type="text" inputmode="numeric" maxlength="4">×</label><button type="button" data-a="tafsir">Tafsir</button></div>'
+        ui.innerHTML = '<div id="bmsShade" hidden></div><div id="bmsMenu" hidden><button type="button" data-a="tr">Terjemah</button><button type="button" data-a="play">Qari/Ayat</button><label class="ulang-wrap"><input id="bmsUlang" class="ulang" type="text" inputmode="numeric" maxlength="4">×</label><button type="button" data-a="tafsir">Tafsir</button></div>'
           + '<div id="bmsPanel" hidden><div id="bmsHead"><b></b><button type="button" data-a="back" aria-label="Kembali">✕</button></div><div id="bmsTabs">'
           + Object.entries(TAFSIR).map(([k, v]) => `<button type="button" data-tab="${k}">${v}</button>`).join('') + '<button type="button" data-a="read">🔊 Baca</button></div><div id="bmsRow"><div id="bmsBody"></div><div id="bmsVol" aria-label="Volume baca: geser naik turun"></div></div></div>';
         ui.onclick = (e) => {
@@ -3181,7 +3186,7 @@ $u('bmsTabs').querySelectorAll('[data-tab]').forEach(b => { b.style.display = ki
         const el = document.getElementById('madinahQariStatus');
         if (el) el.textContent = text;
         const btn = document.getElementById('btnMadinahQari');
-        if (btn) btn.textContent = madinahQariPlaying ? '■ Stop Qari' : '▶ Baca Qari';
+        if (btn) btn.textContent = madinahQariPlaying ? '■ Stop Qari' : '▶ Qari/Halaman';
       }
 
       function stopMadinahQari() {
