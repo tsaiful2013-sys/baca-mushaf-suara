@@ -830,7 +830,11 @@
     #shalatBox { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; background: #11110f; padding-top: env(safe-area-inset-top); }
     #shalatBox button { flex: none; text-align: left; background: #1d1c18; color: #d4a843; border: 0; padding: 12px 16px; font: inherit; }
     #shalatBox iframe { flex: 1; width: 100%; border: 0; }
-    #bmsUlang { width: 34px; flex: none; background: #2d2b24; color: #f3efe4; border: 1px solid #55503f; border-radius: 8px; font: inherit; font-size: 13px; text-align: center; padding: 0; }
+    .ulang-wrap { display: flex; align-items: center; gap: 2px; flex: none; font-size: 13px; }
+    .ulang-wrap input.ulang { width: 30px; height: 30px; background: var(--card); color: inherit; border: 1px solid var(--border); border-radius: 8px; font: inherit; font-size: 12px; text-align: center; padding: 0; }
+    #bmsMenu .ulang-wrap input.ulang { height: 100%; background: #2d2b24; border-color: #55503f; }
+    .ayah-actions button { min-width: 0; }
+    .ayah-actions button:active, .dock button:active { background: var(--gold); border-color: var(--gold); color: #fff; }
   </style>
 </head>
 <body data-theme="dark">
@@ -859,7 +863,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v3.01</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v3.02</div>
       </div>
       <div class="resume-row">
         <div class="resume-card" id="resumeCardSurah">
@@ -912,7 +916,7 @@
           <span id="madinahFsTitle">Al-Fatihah</span>
           <span id="madinahJuz"></span>
         </div>
-        <span class="madinah-ver">v3.01</span>
+        <span class="madinah-ver">v3.02</span>
         <button type="button" id="btnMadinahSettings" aria-label="Pengaturan">⚙</button>
       </div>
 
@@ -947,7 +951,7 @@
       <button type="button" onclick="bukaShalat()" style="flex:none">🕌 Shalat</button>
       <span class="dock-status" id="voiceMode"></span>
       <div class="dock-controls">
-        <button id="btnPlayPause" class="gold" title="Play / Pause">Play</button>
+        <button id="btnPlayPause" title="Play / Pause">Play</button>
         <button id="btnStopOnly" title="Stop bacaan">Stop</button>
         <div class="timer-dd-wrap" style="position:relative;">
           <button type="button" id="btnTimerMenu" class="timer-dd-btn">Timer: 20m ▾</button>
@@ -1807,8 +1811,9 @@
             ${wbwOn ? `<div class="word-by-word" data-wbw-ayah="${a.num}"><div class="word-loading">Memuat arti perkata...</div></div>` : ''}
             <div class="translation">${a.tr}</div>
             <div class="ayah-actions">
-              <button class="gold" onclick="event.stopPropagation(); speakAyah(${idx})">Baca Terjemah</button>
-              <button onclick="event.stopPropagation(); playQariAyah(${idx})">Qari Ayat</button>
+              <button data-k="trans" onclick="event.stopPropagation(); speakAyah(${idx})">Baca Terjemah</button>
+              <button data-k="qari" onclick="event.stopPropagation(); playQariAyah(${idx})">Qari Ayat</button>
+              <label class="ulang-wrap" onclick="event.stopPropagation()"><input class="ulang" type="text" inputmode="numeric" maxlength="4" value="${settings.ulangAyat || 1}">×</label>
               <button onclick="event.stopPropagation(); BMS_MADINAH.tafsirAyat(${currentSurah}, ${a.num})">Tafsir</button>
               <button onclick="event.stopPropagation(); setLastRead(${currentSurah}, ${a.num})">Tandai akhir bacaan</button>
             </div>
@@ -1935,12 +1940,14 @@
     }
     function updatePlayPauseBtn() {
       const btn = document.getElementById('btnPlayPause');
-      if (btn) btn.textContent = (isPlaying && !isPaused) ? 'Pause' : 'Play';
+      if (btn) { btn.textContent = (isPlaying && !isPaused) ? 'Pause' : 'Play'; btn.classList.toggle('gold', isPlaying && !isPaused); }
     }
     function stopAudio() {
       playbackSession += 1; lastScrolledAyah = null; activePlayAyah = null;
       isPlaying = false; isPaused = false; currentStepType = null;
       playbackSeq = []; seqIndex = 0;
+      document.querySelectorAll('.ayah-actions button.gold').forEach(b => b.classList.remove('gold'));
+      document.getElementById('btnPlayPause')?.classList.remove('gold');
       qariEl.pause(); audioEl.pause(); audioEl.removeAttribute('src');
       if (hasSpeech) { try { window.speechSynthesis.cancel(); } catch {} }
       document.querySelectorAll('.ayah-card').forEach(el => el.classList.remove('playing'));
@@ -2085,13 +2092,29 @@
           stopAudio(); return;
         }
         const step = playbackSeq[seqIndex++]; currentStepType = step.type;
+        tandaiTombol(step.type, step.idx);
         if (step.type === 'bismillah') playBismillahOnce(run);
         else if (step.type === 'qari') playQariOnce(step.idx, run);
         else { const a = currentAyahs[step.idx]; if (!a) return run(); highlightPlaying(a.num); speakText(a.tr, run); }
       };
       run();
     }
-    function playQariAyah(idx) { suppressAutoScrollOnce = true; startSequence([{ type: 'qari', idx }], false); }
+    function playQariAyah(idx) { suppressAutoScrollOnce = true; startSequence(Array.from({ length: settings.ulangAyat || 1 }, () => ({ type: 'qari', idx })), false); }
+    /* tombol kartu berwarna kuning hanya selagi aktif */
+    function tandaiTombol(type, idx) {
+      document.querySelectorAll('.ayah-actions button.gold').forEach(b => b.classList.remove('gold'));
+      const a = currentAyahs[idx];
+      if (a) document.querySelector(`#ayahList .ayah-card[data-ayah="${a.num}"] button[data-k="${type}"]`)?.classList.add('gold');
+    }
+    document.addEventListener('input', (e) => {
+      if (!e.target.classList?.contains('ulang')) return;
+      let n = Number(e.target.value.replace(/\D/g, ''));
+      if (n > 100) { n = 100; window.bmsToast?.('Maks 100'); }
+      settings.ulangAyat = n || 1; applySettings();
+      document.querySelectorAll('input.ulang').forEach(x => { x.value = x === e.target ? (n || '') : settings.ulangAyat; });
+    });
+    document.addEventListener('focusin', (e) => { if (e.target.classList?.contains('ulang')) e.target.select(); });
+    document.addEventListener('focusout', (e) => { if (e.target.classList?.contains('ulang')) e.target.value = settings.ulangAyat || 1; });
     function speakAyah(idx) { suppressAutoScrollOnce = true; startSequence([{ type: 'trans', idx }], false); }
 
     document.getElementById('btnQariCont').onclick = () => { setActiveMode('qariCont'); playByMode(getVisibleStartIndex()); };
@@ -2730,6 +2753,7 @@
         openSheet(s, a);
       }
 
+      window.bmsToast = toast;
       window.bmsQariAktif = () => madinahQariPlaying || !tapAudio.paused;
 
       /* Menu ayat */
@@ -2921,12 +2945,12 @@
       }
       function buildUI() {
         ui = document.createElement('div');
-        ui.innerHTML = '<div id="bmsShade" hidden></div><div id="bmsMenu" hidden><button type="button" data-a="tr">Terjemah</button><button type="button" data-a="play">Putar Qari</button><input id="bmsUlang" type="text" inputmode="numeric" maxlength="4"><button type="button" data-a="tafsir">Tafsir</button></div>'
+        ui.innerHTML = '<div id="bmsShade" hidden></div><div id="bmsMenu" hidden><button type="button" data-a="tr">Terjemah</button><button type="button" data-a="play">Putar Qari</button><label class="ulang-wrap"><input id="bmsUlang" class="ulang" type="text" inputmode="numeric" maxlength="4">×</label><button type="button" data-a="tafsir">Tafsir</button></div>'
           + '<div id="bmsPanel" hidden><div id="bmsHead"><b></b><button type="button" data-a="back" aria-label="Kembali">✕</button></div><div id="bmsTabs">'
           + Object.entries(TAFSIR).map(([k, v]) => `<button type="button" data-tab="${k}">${v}</button>`).join('') + '<button type="button" data-a="read">🔊 Baca</button></div><div id="bmsRow"><div id="bmsBody"></div><div id="bmsVol" aria-label="Volume baca: geser naik turun"></div></div></div>';
         ui.onclick = (e) => {
           const { a, tab } = e.target.dataset;
-          if (e.target.id === 'bmsShade') hideSheet();
+          if (e.target.id === 'bmsShade') { if (!$u('bmsMenu').hidden && !tapAudio.paused) return; hideSheet(); }
           else if (tab) showText(tab);
           else if (a === 'back') history.back();
           else if (a === 'play') playAyah();
@@ -2938,12 +2962,6 @@
         setupPlayerGestures(ui);
         const ulang = $u('bmsUlang');
         ulang.onfocus = () => { ulang.select(); $u('bmsMenu').style.top = '64px'; };
-        ulang.oninput = () => {
-          let n = Number(ulang.value.replace(/\D/g, ''));
-          if (n > 100) { n = 100; toast('Maks 100'); }
-          ulang.value = n || '';
-          settings.ulangAyat = n || 1; applySettings();
-        };
       }
       function placeMenu() {
         const menu = $u('bmsMenu'), img = $u('madinahPageImg').getBoundingClientRect();
